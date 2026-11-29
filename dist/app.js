@@ -68,6 +68,7 @@
   }
   function renderPrompt() {
     const u=currentUnit(), idea=currentIdea();
+    $('selection-summary').textContent=`${u.subject} · ${u.grade}학년 · ${u.unit}`;
     $('prompt-context').textContent=`${u.subject} · ${u.grade}학년 · ${idea.title}`;
     prompt.value=makePrompt();
     updateLength();
