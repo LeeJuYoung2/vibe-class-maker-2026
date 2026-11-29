@@ -1,0 +1,108 @@
+(() => {
+  'use strict';
+
+  const SUBJECTS = ['국어','영어','수학','과학','사회','역사','도덕','기술·가정','정보','음악','미술','체육'];
+  const ICONS = ['◈','▦','◇','✎','◎'];
+  const DATA = window.CURRICULUM;
+  const state = {subject:'과학', grade:1, idea:0};
+  const $ = (id) => document.getElementById(id);
+  const subjects = $('subjects');
+  const grades = $('grades');
+  const ideas = $('ideas');
+  const prompt = $('prompt-text');
+  let toastTimer;
+
+  function currentUnit() { return DATA.find(x => x.subject === state.subject && x.grade === state.grade); }
+  function currentIdea() { return currentUnit().ideas[state.idea]; }
+  function settings() { return {minutes:$('lesson-minutes').value, level:$('student-level').value, mode:$('class-mode').value}; }
+  function makePrompt(unit=currentUnit(), idea=currentIdea()) {
+    const s = settings();
+    return `당신은 중학교 교사의 수업용 웹앱 제작 파트너입니다. Gemini Canvas에서 학생이 바로 실행할 수 있는 작은 웹앱을 만들어 주세요.\n\n[수업 맥락]\n- 교과: ${unit.subject}\n- 학년: 중학교 ${unit.grade}학년 (학교 편성에 맞게 조정 가능)\n- 대표 단원: ${unit.unit}\n- 2022 개정 교육과정 관련 성취기준: ${unit.standard.code} ${unit.standard.text}\n- 이번 활동의 학습 내용: ${unit.focus}\n- 수업 시간: ${s.minutes}분 / 학생 수준: ${s.level} / 활동 방식: ${s.mode}\n\n[만들 앱]\n- 이름: ${idea.title}\n- 활동 유형: ${idea.kind}\n- 핵심 동작: ${idea.mission}.\n- 상호작용: ${idea.behavior}\n\n[제작 조건]\n1. 한국어 화면으로 만들고, 학생이 설명 없이도 '시작 → 조작·선택 → 결과 확인 → 다시 시도' 흐름을 이해하게 해 주세요.\n2. 학생이 직접 예측하거나 선택한 뒤 결과와 이유를 확인하게 하고, 마지막에 한 문장으로 학습 내용을 설명하게 해 주세요. 정답만 표시하는 퀴즈로 끝내지 마세요.\n3. 스마트폰과 PC에서 모두 읽고 누르기 쉽게 만들고, 큰 글자와 충분한 색 대비, 키보드 조작을 지원해 주세요.\n4. 외부 API, 로그인, 유료 서비스, 개인정보 수집 없이 실행되는 간단한 앱으로 만들어 주세요. 가능하면 하나의 HTML 파일에 CSS와 JavaScript를 포함해 주세요.\n5. 교사가 예시 문항과 자료를 쉽게 바꿀 수 있게 데이터 부분을 분리해 주세요. 역사·사회·예술 등의 사실, 인용, 이미지나 음원은 검증되지 않은 내용을 지어내지 말고 교사 입력용 예시로 표시해 주세요.\n6. 성취기준 문구와 실제 작동을 혼동하지 않도록 앱의 목적과 사용법을 2~3문장으로 설명하고, 실행 가능한 결과물을 미리보기로 보여 주세요. 코드 오류가 있으면 직접 수정해 주세요.\n\n완성 후 먼저 작동하는 앱을 보여 주고, 수업에서 3분간 시도할 활동 순서를 덧붙여 주세요.`;
+  }
+  function makeRevision() {
+    const idea = currentIdea();
+    const extra = $('revision-request').value.trim();
+    return `방금 만든 '${idea.title}' 앱을 수정해 주세요. 기존에 작동하는 기능은 유지하고, 학생이 ${idea.mission}는 과정을 더 쉽고 분명하게 만들어 주세요. 선택·조작 직후에는 왜 그런 결과가 나왔는지 짧은 설명을 보여 주고, 다시 시도 버튼을 눈에 띄게 배치해 주세요.${extra ? '\n추가 요청: ' + extra : ''}\n수정 후 실제 미리보기에서 버튼과 입력이 작동하는지 확인하고 오류를 고쳐 주세요.`;
+  }
+  function el(tag, cls, text) {
+    const node=document.createElement(tag);
+    if(cls) node.className=cls;
+    if(text!==undefined) node.textContent=text;
+    return node;
+  }
+  function renderSubjects() {
+    subjects.replaceChildren();
+    SUBJECTS.forEach(name => {
+      const b=el('button','subject-btn',name);
+      b.type='button';b.setAttribute('aria-pressed',String(state.subject===name));
+      b.addEventListener('click',()=>{state.subject=name;state.grade=1;state.idea=0;renderAll();});
+      subjects.append(b);
+    });
+  }
+  function renderGrades() {
+    grades.replaceChildren();
+    for(let grade=1;grade<=3;grade++){
+      const unit=DATA.find(x=>x.subject===state.subject && x.grade===grade);
+      const b=el('button','grade-btn');b.type='button';b.setAttribute('aria-pressed',String(state.grade===grade));
+      b.append(el('span','grade-number',`0${grade} / ${grade}학년`),el('strong','',unit.unit),el('small','',grade===3?'2027년부터 적용':'대표 단원 1개'));
+      b.addEventListener('click',()=>{state.grade=grade;state.idea=0;renderAll();});
+      grades.append(b);
+    }
+    const u=currentUnit();
+    const note=$('curriculum-note');note.replaceChildren();
+    note.append(el('div','note-title','◉ 관련 성취기준'),el('p','',`${u.standard.code} ${u.standard.text}`),el('p','focus',`학습 내용 · ${u.focus}`),el('p','notice','※ 중학교 1~3학년군 성취기준입니다. 표시된 학년은 체험용 추천 배치이며, 학교·교과서에 따라 다릅니다.'));
+  }
+  function renderIdeas() {
+    ideas.replaceChildren();
+    currentUnit().ideas.forEach((idea,i)=>{
+      const card=el('article','idea-card'+(state.idea===i?' selected':''));
+      const icon=el('div','idea-icon',ICONS[i]);icon.setAttribute('aria-hidden','true');
+      const main=el('div','idea-main');const b=el('button','');b.type='button';b.setAttribute('aria-pressed',String(state.idea===i));
+      b.append(el('span','',idea.kind),el('strong','',idea.title),el('p','',idea.mission));
+      b.addEventListener('click',()=>{state.idea=i;renderIdeas();renderPrompt();});
+      main.append(b);
+      const copy=el('button','idea-copy','복사');copy.type='button';copy.setAttribute('aria-label',`${idea.title} 프롬프트 복사`);
+      copy.addEventListener('click',async()=>{state.idea=i;renderIdeas();renderPrompt();await copyText(prompt.value,'제작 프롬프트를 복사했어요');});
+      card.append(icon,main,copy);ideas.append(card);
+    });
+  }
+  function renderPrompt() {
+    const u=currentUnit(), idea=currentIdea();
+    $('prompt-context').textContent=`${u.subject} · ${u.grade}학년 · ${idea.title}`;
+    prompt.value=makePrompt();
+    updateLength();
+  }
+  function renderAll(){renderSubjects();renderGrades();renderIdeas();renderPrompt();}
+  function updateLength(){$('prompt-length').textContent=`${prompt.value.length.toLocaleString('ko-KR')}자`;}
+  function toast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2700);}
+  async function copyText(value, success){
+    try{
+      if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(value);}
+      else{const field=el('textarea');field.value=value;field.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(field);field.select();if(!document.execCommand('copy'))throw new Error('copy failed');field.remove();}
+      toast(success);
+    }catch(e){toast('자동 복사가 어려워요. 문구를 선택해 복사해 주세요.');prompt.focus();prompt.select();}
+  }
+  function storedPadlet(){try{return localStorage.getItem('vibe-class-padlet')||'';}catch(e){return '';}}
+  function savePadlet(value){try{if(value)localStorage.setItem('vibe-class-padlet',value);else localStorage.removeItem('vibe-class-padlet');}catch(e){}}
+  function validPadlet(value){try{const u=new URL(value);return u.protocol==='https:' && (u.hostname==='padlet.com'||u.hostname.endsWith('.padlet.com')) && u.pathname!=='/';}catch(e){return false;}}
+  function showPadlet(){const d=$('padlet-dialog');$('padlet-url').value=storedPadlet();$('padlet-error').textContent='';d.showModal();}
+  function openPadlet(value){window.open(value,'_blank','noopener,noreferrer');}
+  function updatePadletButton(){const has=validPadlet(storedPadlet());$('padlet-button').textContent=has?'Padlet 게시판 열기 ↗':'Padlet 게시판 설정 ↗';}
+
+  prompt.addEventListener('input',updateLength);
+  $('copy-prompt').addEventListener('click',()=>copyText(prompt.value,'제작 프롬프트를 복사했어요'));
+  $('quick-copy').addEventListener('click',()=>copyText(prompt.value,'제작 프롬프트를 복사했어요'));
+  $('reset-prompt').addEventListener('click',()=>{renderPrompt();toast('기본 문구로 되돌렸어요');});
+  $('copy-revision').addEventListener('click',()=>copyText(makeRevision(),'수정 프롬프트를 복사했어요'));
+  ['lesson-minutes','student-level','class-mode'].forEach(id=>$(id).addEventListener('change',()=>{renderPrompt();toast('수업 설정을 반영했어요');}));
+  $('padlet-button').addEventListener('click',()=>{const url=storedPadlet();if(validPadlet(url))openPadlet(url);else showPadlet();});
+  $('close-dialog').addEventListener('click',()=>$('padlet-dialog').close());
+  $('clear-padlet').addEventListener('click',()=>{savePadlet('');$('padlet-url').value='';$('padlet-error').textContent='';updatePadletButton();toast('저장된 주소를 지웠어요');});
+  $('padlet-form').addEventListener('submit',e=>{
+    e.preventDefault();const url=$('padlet-url').value.trim();
+    if(!validPadlet(url)){$('padlet-error').textContent='https://padlet.com/ 형식의 실제 게시판 주소를 입력해 주세요.';return;}
+    savePadlet(url);updatePadletButton();$('padlet-dialog').close();openPadlet(url);
+  });
+  document.querySelector('.share').append((()=>{const b=el('button','text-button','게시판 주소 변경');b.type='button';b.addEventListener('click',showPadlet);return b;})());
+  renderAll();updatePadletButton();
+})();
