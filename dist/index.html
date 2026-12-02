@@ -1,98 +1,20 @@
 <!doctype html>
-<html lang="ko">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102538">
-  <meta name="description" content="중학교 12개 교과의 대표 단원에서 수업 앱 아이디어를 고르고 Gemini Canvas용 프롬프트를 복사하세요.">
-  <title>10분 수업 앱 메이커</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#102538"><meta name="description" content="중학교 12개 교과의 대표 단원에서 수업 앱 아이디어를 고르고 Gemini Canvas용 프롬프트를 복사하세요."><title>10분 수업 앱 메이커</title><link rel="stylesheet" href="styles.css"></head>
 <body>
-  <a class="skip" href="#workspace">본문으로 바로가기</a>
-  <header class="site-header">
-    <div class="shell header-inner">
-      <a class="brand" href="#top" aria-label="10분 수업 앱 메이커 처음으로"><span class="brand-icon">✳</span><span>VIBE <strong>CLASS</strong></span></a>
-      <span class="header-note">중학교 교사를 위한 10분 실습</span>
-      <a class="header-help" href="#howto">진행 방법 <span aria-hidden="true">↗</span></a>
-    </div>
-  </header>
-
-  <main id="top">
-    <section class="hero">
-      <div class="hero-shape shape-a" aria-hidden="true"></div><div class="hero-shape shape-b" aria-hidden="true"></div>
-      <div class="shell hero-inner">
-        <div class="hero-copy">
-          <span class="eyebrow"><span class="eyebrow-dot"></span> 2022 개정 교육과정 · 중학교</span>
-          <h1>내 수업에 딱 맞는 앱,<br><em>10분이면 시작할 수 있어요.</em></h1>
-          <p>교과와 단원을 고르고, 마음에 드는 아이디어의 프롬프트를 복사하세요. Gemini Canvas에서 바로 만들고, 한 번 더 고쳐 보세요.</p>
-          <div class="hero-actions"><a class="hero-cta" href="#workspace">아이디어 고르기 <span aria-hidden="true">↗</span></a><button id="quick-copy" class="hero-quick" type="button">선택된 프롬프트 복사 ⧉</button></div>
-        </div>
-        <div class="hero-preview" aria-hidden="true">
-          <div class="preview-window">
-            <div class="window-top"><span></span><span></span><span></span><b>CLASS APP / PREVIEW</b></div>
-            <div class="window-content"><span class="tiny-tag">SCIENCE LAB</span><strong>힘의 방향을<br>직접 바꿔 보세요</strong><div class="preview-bars"><i></i><i></i><i></i><i></i></div><div class="preview-control"><span>중력</span><div><i></i></div><b>75%</b></div></div>
-          </div>
-          <div class="floating-note"><span>✦</span><div><small>오늘의 목표</small><strong>수업 앱 1개 완성</strong></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="steps shell" id="howto" aria-label="10분 진행 순서">
-      <div class="step"><span>01</span><strong>단원 선택</strong><small>1분</small></div>
-      <div class="step"><span>02</span><strong>프롬프트 복사</strong><small>1분</small></div>
-      <div class="step"><span>03</span><strong>Gemini 제작</strong><small>4분</small></div>
-      <div class="step"><span>04</span><strong>앱 수정</strong><small>2분</small></div>
-      <div class="step"><span>05</span><strong>Padlet 공유</strong><small>2분</small></div>
-    </section>
-
-    <section class="workspace shell" id="workspace">
-      <div class="section-head"><div><span class="section-kicker">START HERE</span><h2>어떤 수업 앱을 만들어 볼까요?</h2><p>지금은 <strong id="selection-summary">과학 · 1학년 · 힘의 작용</strong>이 선택되어 있어 바로 복사할 수 있습니다.</p></div><span class="count-pill">12개 교과 · 36개 단원 · 180개 아이디어</span></div>
-
-      <div class="app-grid">
-        <aside class="chooser-panel" aria-labelledby="subject-title">
-          <div class="panel-heading"><span class="number-dot">1</span><div><h3 id="subject-title">교과 선택</h3><p>담당 교과를 눌러 주세요</p></div></div>
-          <div class="subject-grid" id="subjects" role="group" aria-label="교과 선택"></div>
-          <div class="aside-tip"><span aria-hidden="true">✦</span><p>학년별 단원은 <strong>체험용 추천 배치</strong>입니다. 학교·교과서 편성표를 확인해 주세요.</p></div>
-        </aside>
-
-        <div class="content-column">
-          <section class="unit-panel" aria-labelledby="unit-title">
-            <div class="panel-heading"><span class="number-dot">2</span><div><h3 id="unit-title">학년과 대표 단원</h3><p>학년마다 하나의 대표 단원을 골랐어요</p></div></div>
-            <div class="grade-list" id="grades"></div>
-            <div class="curriculum-note" id="curriculum-note"></div>
-          </section>
-
-          <section class="ideas-panel" aria-labelledby="ideas-title">
-            <div class="panel-heading"><span class="number-dot">3</span><div><h3 id="ideas-title">수업 앱 아이디어</h3><p>서로 다른 활동 방식 중 하나를 고르세요</p></div></div>
-            <div class="idea-list" id="ideas"></div>
-          </section>
-        </div>
-
-        <aside class="prompt-panel" aria-labelledby="prompt-title">
-          <div class="prompt-head"><span class="section-kicker">READY TO MAKE</span><h3 id="prompt-title">나만의 제작 프롬프트</h3><p id="prompt-context"></p></div>
-          <div class="prompt-body">
-            <label for="prompt-text" class="field-label">복사 전 자유롭게 고칠 수 있어요</label>
-            <textarea id="prompt-text" spellcheck="false" aria-label="Gemini Canvas 제작 프롬프트"></textarea>
-            <div class="prompt-tools"><button id="reset-prompt" class="text-button" type="button">↺ 기본 문구로 되돌리기</button><span id="prompt-length"></span></div>
-            <button id="copy-prompt" class="primary-button" type="button">프롬프트 복사 <span aria-hidden="true">↗</span></button>
-            <a id="gemini-link" class="secondary-button" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini Canvas 열기 <span aria-hidden="true">↗</span></a>
-            <p class="microcopy">Gemini에서 <b>도구 추가 → Canvas</b>를 선택한 뒤 붙여넣으세요. Google 계정 로그인이 필요할 수 있습니다.</p>
-            <details class="options"><summary>선택 설정 <span>수업 상황에 맞추기</span></summary><div class="option-fields"><label>수업 시간<select id="lesson-minutes"><option value="15">15분</option><option value="30" selected>30분</option><option value="45">45분</option></select></label><label>학생 수준<select id="student-level"><option value="기본" selected>기본</option><option value="도움이 필요한 학생 포함">도움이 필요한 학생 포함</option><option value="심화">심화</option></select></label><label>활동 방식<select id="class-mode"><option value="개별" selected>개별</option><option value="모둠">모둠</option><option value="전체 학급">전체 학급</option></select></label></div></details>
-            <div class="revision"><div><span class="section-kicker">ONE MORE TRY</span><h4>한 번 더 수정해 보세요</h4></div><label for="revision-request" class="field-label">바꾸고 싶은 점 (선택)</label><input id="revision-request" placeholder="예: 글자를 더 크게 해 줘"><button id="copy-revision" class="outline-button" type="button">수정 프롬프트 복사 <span aria-hidden="true">↗</span></button></div>
-            <div class="share"><div><span class="section-kicker">SHARE YOUR WORK</span><h4>만든 앱 공유하기</h4><p>Gemini에서 공유 링크를 만든 뒤 Padlet에 올려 주세요.</p></div><button id="padlet-button" class="share-button" type="button">Padlet 게시판 설정 <span aria-hidden="true">↗</span></button></div>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <section class="source-section shell"><div><span class="section-kicker">CURRICULUM NOTES</span><h2>교육과정 기준을 확인하고 사용하세요</h2><p>성취기준 코드와 문구는 교육부 고시 제2022-33호 교과별 별책 원문에서 확인했습니다. 중학교 성취기준은 1~3학년군 기준이며, 이 사이트의 학년 배치는 세미나 체험을 위한 추천입니다. 2022 개정 교육과정은 중학교 1학년 2025년, 2학년 2026년, 3학년 2027년부터 순차 적용됩니다.</p></div><a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=141&amp;boardSeq=93458&amp;lev=0&amp;m=040401&amp;s=moe" target="_blank" rel="noopener noreferrer">교육부 고시 원문 보기 ↗</a></section>
-  </main>
-
-  <footer><div class="shell footer-inner"><span>✳ VIBE CLASS</span><p>교사의 아이디어에서 시작하는 수업 앱 실습</p><span>2022 개정 교육과정 · 중학교</span></div></footer>
-
-  <dialog id="padlet-dialog" aria-labelledby="padlet-title"><form method="dialog" id="padlet-form"><div class="dialog-top"><span class="section-kicker">PADLET LINK</span><button type="button" id="close-dialog" aria-label="닫기">×</button></div><h2 id="padlet-title">공유 게시판 연결</h2><p>진행자가 제공한 Padlet 게시판 주소를 입력하세요. 이 기기에만 저장됩니다.</p><label for="padlet-url">Padlet 게시판 URL</label><input id="padlet-url" type="url" placeholder="진행자가 제공한 Padlet 주소" autocomplete="url"><p id="padlet-error" role="alert"></p><div class="dialog-actions"><button type="button" id="clear-padlet">주소 지우기</button><button type="submit" class="primary-button">저장하고 열기 ↗</button></div></form></dialog>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="curriculum.js"></script><script src="app.js"></script>
-</body>
-</html>
+<a class="skip" href="#workspace">본문으로 바로가기</a>
+<header class="site-header"><div class="shell header-inner"><button class="brand" id="brand-home" type="button" aria-label="10분 수업 앱 메이커 처음으로"><span class="brand-icon">✳</span><span>VIBE <strong>CLASS</strong></span></button><span class="header-note">중학교 교사를 위한 10분 실습</span><button class="header-help" id="header-help" type="button">진행 방법 <span aria-hidden="true">↗</span></button></div></header>
+<main id="workspace">
+  <nav class="stage-nav shell" aria-label="현재 진행 단계"><div class="stage-progress" id="stage-progress"></div><div class="stage-actions"><button id="go-back" type="button">이전 페이지</button><button id="go-home" type="button">처음으로</button></div></nav>
+  <section class="stage-panel" data-stage="1" aria-labelledby="stage-one-title">
+    <div class="hero"><div class="hero-shape shape-a" aria-hidden="true"></div><div class="hero-shape shape-b" aria-hidden="true"></div><div class="shell hero-inner"><div class="hero-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> 2022 개정 교육과정 · 중학교</span><h1 id="stage-one-title" tabindex="-1">내 수업에 딱 맞는 앱,<br><em>10분이면 시작할 수 있어요.</em></h1><p>교과와 단원을 고르고, 마음에 드는 아이디어의 프롬프트를 복사하세요. Gemini Canvas에서 바로 만들고, 한 번 더 고쳐 보세요.</p><div class="hero-actions"><button class="hero-cta" id="choose-subject" type="button">아이디어 고르기 <span aria-hidden="true">↗</span></button><button id="quick-copy" class="hero-quick" type="button">선택된 프롬프트 복사 ⧉</button></div></div><div class="hero-preview" aria-hidden="true"><div class="preview-window"><div class="window-top"><span></span><span></span><span></span><b>CLASS APP / PREVIEW</b></div><div class="window-content"><span class="tiny-tag">SCIENCE LAB</span><strong>힘의 방향을<br>직접 바꿔 보세요</strong><div class="preview-bars"><i></i><i></i><i></i><i></i></div><div class="preview-control"><span>중력</span><div><i></i></div><b>75%</b></div></div></div><div class="floating-note"><span>✦</span><div><small>오늘의 목표</small><strong>수업 앱 1개 완성</strong></div></div></div></div></div>
+    <div class="stage-content shell"><div class="section-head"><div><span class="section-kicker">START HERE</span><h2>어떤 수업 앱을 만들어 볼까요?</h2><p>지금은 <strong id="selection-summary">과학 · 1학년 · 힘의 작용</strong>이 선택되어 있어 바로 복사할 수 있습니다.</p></div><span class="count-pill">12개 교과 · 36개 단원 · 180개 아이디어</span></div><div class="chooser-panel"><div class="panel-heading"><span class="number-dot">1</span><div><h3>교과 선택</h3><p>담당 교과를 눌러 주세요</p></div></div><div class="subject-grid" id="subjects" role="group" aria-label="교과 선택"></div></div><div class="steps" id="howto" aria-label="10분 진행 순서"><div class="step"><span>01</span><strong>단원 선택</strong><small>1분</small></div><div class="step"><span>02</span><strong>프롬프트 복사</strong><small>1분</small></div><div class="step"><span>03</span><strong>Gemini 제작</strong><small>4분</small></div><div class="step"><span>04</span><strong>앱 수정</strong><small>2분</small></div><div class="step"><span>05</span><strong>Padlet 공유</strong><small>2분</small></div></div></div>
+  </section>
+  <section class="stage-panel shell stage-content" data-stage="2" aria-labelledby="stage-two-title" hidden><div class="section-head"><div><span class="section-kicker">CHOOSE A UNIT</span><h1 id="stage-two-title" tabindex="-1">학년별 대표 단원</h1><p id="grade-heading-note">학년마다 하나의 대표 단원을 골랐어요</p></div></div><div class="unit-panel"><div class="panel-heading"><span class="number-dot">2</span><div><h3>학년과 대표 단원</h3><p>단원을 누르면 관련 성취기준과 아이디어로 이동합니다</p></div></div><div class="grade-list" id="grades"></div><div class="aside-tip"><span aria-hidden="true">✦</span><p>학년별 단원은 <strong>체험용 추천 배치</strong>입니다. 학교·교과서 편성표를 확인해 주세요.</p></div></div></section>
+  <section class="stage-panel shell stage-content" data-stage="3" aria-labelledby="stage-three-title" hidden><div class="section-head"><div><span class="section-kicker">PICK AN IDEA</span><h1 id="stage-three-title" tabindex="-1">성취기준과 수업 앱 아이디어</h1><p id="ideas-context"></p></div></div><div class="unit-panel standard-panel"><div class="panel-heading"><span class="number-dot">3</span><div><h3>관련 성취기준 및 학습 내용</h3></div></div><div class="curriculum-note" id="curriculum-note"></div></div><div class="ideas-panel"><div class="panel-heading"><span class="number-dot">3</span><div><h3>수업 앱 아이디어</h3><p>서로 다른 활동 방식 중 하나를 고르세요</p></div></div><div class="idea-list" id="ideas"></div></div></section>
+  <section class="stage-panel shell stage-content" data-stage="4" aria-labelledby="stage-four-title" hidden><div class="section-head"><div><span class="section-kicker">READY TO MAKE</span><h1 id="stage-four-title" tabindex="-1">아이디어와 제작 프롬프트</h1><p id="detail-context"></p></div></div><div class="detail-grid"><div class="unit-panel idea-detail"><div class="panel-heading"><span class="number-dot">4</span><div><h3 id="detail-title"></h3><p id="detail-kind"></p></div></div><p id="detail-mission"></p><div class="curriculum-note"><div class="note-title">앱에서 해 볼 활동</div><p id="detail-behavior"></p></div></div><aside class="prompt-panel" aria-labelledby="prompt-title"><div class="prompt-head"><span class="section-kicker">READY TO MAKE</span><h3 id="prompt-title">나만의 제작 프롬프트</h3><p id="prompt-context"></p></div><div class="prompt-body"><label for="prompt-text" class="field-label">복사 전 자유롭게 고칠 수 있어요</label><textarea id="prompt-text" spellcheck="false" aria-label="Gemini Canvas 제작 프롬프트"></textarea><div class="prompt-tools"><button id="reset-prompt" class="text-button" type="button">↺ 기본 문구로 되돌리기</button><span id="prompt-length"></span></div><button id="copy-prompt" class="primary-button" type="button">프롬프트 복사 <span aria-hidden="true">↗</span></button><a id="gemini-link" class="secondary-button" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini Canvas 열기 <span aria-hidden="true">↗</span></a><p class="microcopy">Gemini에서 <b>도구 추가 → Canvas</b>를 선택한 뒤 붙여넣으세요. Google 계정 로그인이 필요할 수 있습니다.</p><details class="options"><summary>선택 설정 <span>수업 상황에 맞추기</span></summary><div class="option-fields"><label>수업 시간<select id="lesson-minutes"><option value="15">15분</option><option value="30" selected>30분</option><option value="45">45분</option></select></label><label>학생 수준<select id="student-level"><option value="기본" selected>기본</option><option value="도움이 필요한 학생 포함">도움이 필요한 학생 포함</option><option value="심화">심화</option></select></label><label>활동 방식<select id="class-mode"><option value="개별" selected>개별</option><option value="모둠">모둠</option><option value="전체 학급">전체 학급</option></select></label></div></details><button id="go-share" class="outline-button" type="button">결과물 저장 및 공유 안내 <span aria-hidden="true">↗</span></button></div></aside></div></section>
+  <section class="stage-panel shell stage-content" data-stage="5" aria-labelledby="stage-five-title" hidden><div class="section-head"><div><span class="section-kicker">SHARE YOUR WORK</span><h1 id="stage-five-title" tabindex="-1">결과물 저장 및 Padlet 공유</h1><p>완성한 앱을 보관하고 동료 교사와 나눠 보세요.</p></div></div><div class="finish-grid"><div class="unit-panel save-panel"><div class="panel-heading"><span class="number-dot">5</span><div><h3>결과물 저장하기</h3></div></div><p>Gemini Canvas에서 만든 앱의 공유 링크를 복사해 별도로 보관하세요. 공유 설정과 링크가 열리는지 확인한 뒤 Padlet에 올려 주세요.</p></div><div class="unit-panel"><div class="revision"><div><span class="section-kicker">ONE MORE TRY</span><h4>한 번 더 수정해 보세요</h4></div><label for="revision-request" class="field-label">바꾸고 싶은 점 (선택)</label><input id="revision-request" placeholder="예: 글자를 더 크게 해 줘"><button id="copy-revision" class="outline-button" type="button">수정 프롬프트 복사 <span aria-hidden="true">↗</span></button></div><div class="share"><div><span class="section-kicker">SHARE YOUR WORK</span><h4>만든 앱 공유하기</h4><p>Gemini에서 공유 링크를 만든 뒤 Padlet에 올려 주세요.</p></div><button id="padlet-button" class="share-button" type="button">Padlet 게시판 설정 <span aria-hidden="true">↗</span></button></div></div></div><div class="source-section"><div><span class="section-kicker">CURRICULUM NOTES</span><h2>교육과정 기준을 확인하고 사용하세요</h2><p>성취기준 코드와 문구는 교육부 고시 제2022-33호 교과별 별책 원문에서 확인했습니다. 중학교 성취기준은 1~3학년군 기준이며, 이 사이트의 학년 배치는 세미나 체험을 위한 추천입니다. 2022 개정 교육과정은 중학교 1학년 2025년, 2학년 2026년, 3학년 2027년부터 순차 적용됩니다.</p></div><a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=141&amp;boardSeq=93458&amp;lev=0&amp;m=040401&amp;s=moe" target="_blank" rel="noopener noreferrer">교육부 고시 원문 보기 ↗</a></div></section>
+</main>
+<footer><div class="shell footer-inner"><span>✳ VIBE CLASS</span><p>교사의 아이디어에서 시작하는 수업 앱 실습</p><span>2022 개정 교육과정 · 중학교</span></div></footer>
+<dialog id="padlet-dialog" aria-labelledby="padlet-title"><form method="dialog" id="padlet-form"><div class="dialog-top"><span class="section-kicker">PADLET LINK</span><button type="button" id="close-dialog" aria-label="닫기">×</button></div><h2 id="padlet-title">공유 게시판 연결</h2><p>진행자가 제공한 Padlet 게시판 주소를 입력하세요. 이 기기에만 저장됩니다.</p><label for="padlet-url">Padlet 게시판 URL</label><input id="padlet-url" type="url" placeholder="진행자가 제공한 Padlet 주소" autocomplete="url"><p id="padlet-error" role="alert"></p><div class="dialog-actions"><button type="button" id="clear-padlet">주소 지우기</button><button type="submit" class="primary-button">저장하고 열기 ↗</button></div></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div><script src="curriculum.js"></script><script src="app.js"></script>
+</body></html>

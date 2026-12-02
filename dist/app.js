@@ -4,13 +4,61 @@
   const SUBJECTS = ['국어','영어','수학','과학','사회','역사','도덕','기술·가정','정보','음악','미술','체육'];
   const ICONS = ['◈','▦','◇','✎','◎'];
   const DATA = window.CURRICULUM;
-  const state = {subject:'과학', grade:1, idea:0};
+  const state = {subject:'과학', grade:1, idea:0, step:1};
   const $ = (id) => document.getElementById(id);
   const subjects = $('subjects');
   const grades = $('grades');
   const ideas = $('ideas');
   const prompt = $('prompt-text');
   let toastTimer;
+  const STEP_LABELS = ['교과 선택','대표 단원','성취기준·아이디어','제작 프롬프트','저장·공유'];
+
+  function route() {
+    return `#/step-${state.step}/${encodeURIComponent(state.subject)}/${state.grade}/${state.idea}`;
+  }
+  function readRoute() {
+    const match=location.hash.match(/^#\/step-([1-5])\/([^/]+)\/([1-3])\/([0-4])$/);
+    if(!match) return false;
+    let subject;
+    try{subject=decodeURIComponent(match[2]);}catch(e){return false;}
+    if(!SUBJECTS.includes(subject)) return false;
+    const grade=Number(match[3]),idea=Number(match[4]);
+    if(!DATA.some(x=>x.subject===subject&&x.grade===grade)) return false;
+    const changed=state.subject!==subject||state.grade!==grade||state.idea!==idea;
+    Object.assign(state,{step:Number(match[1]),subject,grade,idea});
+    return changed;
+  }
+  function renderStage(focus=false) {
+    document.querySelectorAll('.stage-panel').forEach(panel=>{
+      const active=Number(panel.dataset.stage)===state.step;
+      panel.hidden=!active;
+      panel.classList.toggle('stage-enter',active);
+    });
+    const progress=$('stage-progress');
+    progress.replaceChildren();
+    STEP_LABELS.forEach((label,index)=>{
+      const item=el('span','progress-item'+(index+1===state.step?' current':index+1<state.step?' complete':''));
+      item.textContent=`${index+1}. ${label}`;
+      if(index+1===state.step)item.setAttribute('aria-current','step');
+      progress.append(item);
+    });
+    $('go-back').disabled=state.step===1;
+    $('go-home').disabled=state.step===1;
+    if(focus){
+      window.scrollTo({top:0,behavior:'instant'});
+      const heading=document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`);
+      heading?.focus({preventScroll:true});
+    }
+  }
+  function navigate(step,resetPrompt=false) {
+    state.step=step;
+    history.pushState({vibeRoute:true,hasPreviousApp:history.state?.vibeRoute===true},'',route());
+    renderAll(resetPrompt);
+    renderStage(true);
+  }
+  function keepChoiceOnCurrentPage() {
+    history.replaceState(history.state,'',route());
+  }
 
   function currentUnit() { return DATA.find(x => x.subject === state.subject && x.grade === state.grade); }
   function currentIdea() { return currentUnit().ideas[state.idea]; }
@@ -35,7 +83,7 @@
     SUBJECTS.forEach(name => {
       const b=el('button','subject-btn',name);
       b.type='button';b.setAttribute('aria-pressed',String(state.subject===name));
-      b.addEventListener('click',()=>{state.subject=name;state.grade=1;state.idea=0;renderAll();});
+      b.addEventListener('click',()=>{state.subject=name;state.grade=1;state.idea=0;keepChoiceOnCurrentPage();navigate(2,true);});
       subjects.append(b);
     });
   }
@@ -45,7 +93,7 @@
       const unit=DATA.find(x=>x.subject===state.subject && x.grade===grade);
       const b=el('button','grade-btn');b.type='button';b.setAttribute('aria-pressed',String(state.grade===grade));
       b.append(el('span','grade-number',`0${grade} / ${grade}학년`),el('strong','',unit.unit),el('small','',grade===3?'2027년부터 적용':'대표 단원 1개'));
-      b.addEventListener('click',()=>{state.grade=grade;state.idea=0;renderAll();});
+      b.addEventListener('click',()=>{state.grade=grade;state.idea=0;keepChoiceOnCurrentPage();navigate(3,true);});
       grades.append(b);
     }
     const u=currentUnit();
@@ -59,21 +107,29 @@
       const icon=el('div','idea-icon',ICONS[i]);icon.setAttribute('aria-hidden','true');
       const main=el('div','idea-main');const b=el('button','');b.type='button';b.setAttribute('aria-pressed',String(state.idea===i));
       b.append(el('span','',idea.kind),el('strong','',idea.title),el('p','',idea.mission));
-      b.addEventListener('click',()=>{state.idea=i;renderIdeas();renderPrompt();});
+      b.addEventListener('click',e=>{e.stopPropagation();state.idea=i;keepChoiceOnCurrentPage();navigate(4,true);});
       main.append(b);
       const copy=el('button','idea-copy','복사');copy.type='button';copy.setAttribute('aria-label',`${idea.title} 프롬프트 복사`);
-      copy.addEventListener('click',async()=>{state.idea=i;renderIdeas();renderPrompt();await copyText(prompt.value,'제작 프롬프트를 복사했어요');});
+      copy.addEventListener('click',async e=>{e.stopPropagation();state.idea=i;keepChoiceOnCurrentPage();renderIdeas();renderPrompt();await copyText(prompt.value,'제작 프롬프트를 복사했어요');});
+      card.addEventListener('click',e=>{if(e.target.closest('.idea-copy'))return;state.idea=i;keepChoiceOnCurrentPage();navigate(4,true);});
       card.append(icon,main,copy);ideas.append(card);
     });
   }
   function renderPrompt() {
     const u=currentUnit(), idea=currentIdea();
     $('selection-summary').textContent=`${u.subject} · ${u.grade}학년 · ${u.unit}`;
+    $('grade-heading-note').textContent=`${u.subject} · 학년마다 하나의 대표 단원을 골랐어요`;
+    $('ideas-context').textContent=`${u.subject} · ${u.grade}학년 · ${u.unit}`;
+    $('detail-context').textContent=`${u.subject} · ${u.grade}학년 · ${u.unit}`;
+    $('detail-title').textContent=idea.title;
+    $('detail-kind').textContent=idea.kind;
+    $('detail-mission').textContent=idea.mission;
+    $('detail-behavior').textContent=idea.behavior;
     $('prompt-context').textContent=`${u.subject} · ${u.grade}학년 · ${idea.title}`;
     prompt.value=makePrompt();
     updateLength();
   }
-  function renderAll(){renderSubjects();renderGrades();renderIdeas();renderPrompt();}
+  function renderAll(resetPrompt=true){renderSubjects();renderGrades();renderIdeas();if(resetPrompt)renderPrompt();}
   function updateLength(){$('prompt-length').textContent=`${prompt.value.length.toLocaleString('ko-KR')}자`;}
   function toast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2700);}
   async function copyText(value, success){
@@ -105,5 +161,22 @@
     savePadlet(url);updatePadletButton();$('padlet-dialog').close();openPadlet(url);
   });
   document.querySelector('.share').append((()=>{const b=el('button','text-button','게시판 주소 변경');b.type='button';b.addEventListener('click',showPadlet);return b;})());
-  renderAll();updatePadletButton();
+  $('go-share').addEventListener('click',()=>navigate(5));
+  $('brand-home').addEventListener('click',()=>navigate(1));
+  $('go-home').addEventListener('click',()=>navigate(1));
+  $('go-back').addEventListener('click',()=>{
+    if(state.step===1)return;
+    if(history.state?.hasPreviousApp)history.back();
+    else navigate(state.step-1);
+  });
+  $('header-help').addEventListener('click',()=>{
+    if(state.step!==1)navigate(1);
+    $('howto').scrollIntoView({behavior:'smooth',block:'nearest'});
+  });
+  $('choose-subject').addEventListener('click',()=>$('subjects').scrollIntoView({behavior:'smooth',block:'center'}));
+  document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`)?.focus();});
+  window.addEventListener('popstate',()=>{const changed=readRoute();renderAll(changed);renderStage(true);});
+  if(!/^#\/step-/.test(location.hash))history.replaceState({vibeRoute:true,hasPreviousApp:false},'',route());
+  else readRoute();
+  renderAll();renderStage();updatePadletButton();
 })();
