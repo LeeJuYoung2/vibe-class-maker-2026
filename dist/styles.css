@@ -22,6 +22,8 @@ dialog{border:0;border-radius:16px;width:min(460px,calc(100% - 32px));padding:25
 .header-help{background:none}
 .stage-nav{display:flex;align-items:center;gap:16px;min-height:77px;padding-block:12px}
 .stage-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;flex:1}
+.stage-progress{grid-template-columns:repeat(6,minmax(0,1fr))}
+.stage-panel[data-stage="0"] .hero,.stage-panel[data-stage="0"] .hero-inner{min-height:max(430px,calc(100svh - 206px))}
 .progress-item{display:block;border:1px solid var(--line);border-radius:9px;background:#fff;color:#78908a;padding:9px 7px;text-align:center;font-size:12px;font-weight:800;white-space:nowrap}
 .progress-item.complete{background:#eaf4ec;color:#276f56}
 .progress-item.current{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -91,6 +93,11 @@ dialog{border:0;border-radius:16px;width:min(460px,calc(100% - 32px));padding:25
 @media(max-width:420px){.stage-panel[data-stage="1"] .hero h1{font-size:29px}.progress-item{font-size:8px}.stage-panel[data-stage="1"] .subject-grid{gap:6px}.stage-panel[data-stage="1"] .subject-btn{min-height:42px}.stage-panel[data-stage="2"] .grade-list{grid-template-columns:1fr}.stage-panel[data-stage="2"] .grade-btn,.stage-panel[data-stage="2"] .grade-btn[aria-pressed=true]{min-height:90px}.stage-panel[data-stage="2"] .grade-btn strong{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.stage-panel.stage-enter{animation:none}html{scroll-behavior:auto}}
 @media(max-width:760px){
+  .stage-panel[data-stage="0"] .hero,.stage-panel[data-stage="0"] .hero-inner{min-height:max(500px,calc(100svh - 210px))}
+  .stage-panel[data-stage="0"] .hero-copy{padding:28px 0 18px}
+  .stage-panel[data-stage="0"] .hero-preview{min-height:145px;height:145px}
+  .stage-panel[data-stage="0"] .hero h1{font-size:29px}
+  .stage-panel[data-stage="1"] .stage-content>.section-head h1{font-size:23px}
   .stage-panel[data-stage="1"] .hero-preview{display:none}
   .stage-panel[data-stage="1"] .hero,.stage-panel[data-stage="1"] .hero-inner{min-height:0}
   .stage-panel[data-stage="1"] .hero-copy{padding:18px 0}

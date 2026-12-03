@@ -4,20 +4,20 @@
   const SUBJECTS = ['국어','영어','수학','과학','사회','역사','도덕','기술·가정','정보','음악','미술','체육'];
   const ICONS = ['◈','▦','◇','✎','◎'];
   const DATA = window.CURRICULUM;
-  const state = {subject:'과학', grade:1, idea:0, step:1};
+  const state = {subject:'과학', grade:1, idea:0, step:0};
   const $ = (id) => document.getElementById(id);
   const subjects = $('subjects');
   const grades = $('grades');
   const ideas = $('ideas');
   const prompt = $('prompt-text');
   let toastTimer;
-  const STEP_LABELS = ['교과 선택','대표 단원','성취기준·아이디어','제작 프롬프트','저장·공유'];
+  const STEP_LABELS = ['시작','교과 선택','대표 단원','성취기준·아이디어','제작 프롬프트','저장·공유'];
 
   function route() {
     return `#/step-${state.step}/${encodeURIComponent(state.subject)}/${state.grade}/${state.idea}`;
   }
   function readRoute() {
-    const match=location.hash.match(/^#\/step-([1-5])\/([^/]+)\/([1-3])\/([0-4])$/);
+    const match=location.hash.match(/^#\/step-([0-5])\/([^/]+)\/([1-3])\/([0-4])$/);
     if(!match) return false;
     let subject;
     try{subject=decodeURIComponent(match[2]);}catch(e){return false;}
@@ -37,13 +37,13 @@
     const progress=$('stage-progress');
     progress.replaceChildren();
     STEP_LABELS.forEach((label,index)=>{
-      const item=el('span','progress-item'+(index+1===state.step?' current':index+1<state.step?' complete':''));
+      const item=el('span','progress-item'+(index===state.step?' current':index<state.step?' complete':''));
       item.textContent=`${index+1}. ${label}`;
-      if(index+1===state.step)item.setAttribute('aria-current','step');
+      if(index===state.step)item.setAttribute('aria-current','step');
       progress.append(item);
     });
-    $('go-back').disabled=state.step===1;
-    $('go-home').disabled=state.step===1;
+    $('go-back').disabled=state.step===0;
+    $('go-home').disabled=state.step===0;
     if(focus){
       window.scrollTo({top:0,behavior:'instant'});
       const heading=document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`);
@@ -148,7 +148,6 @@
 
   prompt.addEventListener('input',updateLength);
   $('copy-prompt').addEventListener('click',()=>copyText(prompt.value,'제작 프롬프트를 복사했어요'));
-  $('quick-copy').addEventListener('click',()=>copyText(prompt.value,'제작 프롬프트를 복사했어요'));
   $('reset-prompt').addEventListener('click',()=>{renderPrompt();toast('기본 문구로 되돌렸어요');});
   $('copy-revision').addEventListener('click',()=>copyText(makeRevision(),'수정 프롬프트를 복사했어요'));
   ['lesson-minutes','student-level','class-mode'].forEach(id=>$(id).addEventListener('change',()=>{renderPrompt();toast('수업 설정을 반영했어요');}));
@@ -162,10 +161,10 @@
   });
   document.querySelector('.share').append((()=>{const b=el('button','text-button','게시판 주소 변경');b.type='button';b.addEventListener('click',showPadlet);return b;})());
   $('go-share').addEventListener('click',()=>navigate(5));
-  $('brand-home').addEventListener('click',()=>navigate(1));
-  $('go-home').addEventListener('click',()=>navigate(1));
+  $('brand-home').addEventListener('click',()=>navigate(0));
+  $('go-home').addEventListener('click',()=>navigate(0));
   $('go-back').addEventListener('click',()=>{
-    if(state.step===1)return;
+    if(state.step===0)return;
     if(history.state?.hasPreviousApp)history.back();
     else navigate(state.step-1);
   });
@@ -173,7 +172,7 @@
     if(state.step!==1)navigate(1);
     $('howto').scrollIntoView({behavior:'smooth',block:'nearest'});
   });
-  $('choose-subject').addEventListener('click',()=>$('subjects').scrollIntoView({behavior:'smooth',block:'center'}));
+  $('choose-subject').addEventListener('click',()=>navigate(1));
   document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`)?.focus();});
   window.addEventListener('popstate',()=>{const changed=readRoute();renderAll(changed);renderStage(true);});
   if(!/^#\/step-/.test(location.hash))history.replaceState({vibeRoute:true,hasPreviousApp:false},'',route());
