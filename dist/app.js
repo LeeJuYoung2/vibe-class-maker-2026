@@ -12,6 +12,28 @@
   const prompt = $('prompt-text');
   let toastTimer;
   const STEP_LABELS = ['시작','교과 선택','대표 단원','성취기준·아이디어','제작 프롬프트','저장·공유'];
+  const IDEA_GUIDE = {
+    '조작·탐구': {
+      summary:'조건을 바꾸고 화면의 변화를 관찰하는 조작·탐구형 앱입니다.',
+      steps:['상황을 살펴보고 결과를 먼저 예상합니다.','직접 조건을 바꿔 화면에 나타나는 변화를 확인합니다.','예상과 결과를 비교하고 변화의 이유를 한 문장으로 설명합니다.']
+    },
+    '분류·비교': {
+      summary:'사례를 나누거나 서로 비교하며 판단 근거를 확인하는 앱입니다.',
+      steps:['제시된 사례나 자료의 특징을 읽습니다.','직접 분류하거나 두 사례를 비교하고 기준과 근거를 적습니다.','결과를 확인하고 같은 기준을 다른 사례에 다시 적용합니다.']
+    },
+    '상황·선택': {
+      summary:'주어진 상황에서 선택을 해 보고 결과가 어떻게 달라지는지 확인하는 앱입니다.',
+      steps:['상황과 해결할 목표를 확인합니다.','선택지를 고르거나 조건을 조정해 해결을 시도합니다.','선택에 따른 결과와 이유를 확인하고 다시 시도합니다.']
+    },
+    '제작·설계': {
+      summary:'학생이 요소를 배치하거나 내용을 입력해 결과물을 만들고 고치는 앱입니다.',
+      steps:['만들 결과물의 목표와 사용할 자료를 확인합니다.','학생이 직접 배치하거나 입력해 첫 결과물을 만듭니다.','미리보기에서 결과를 확인하고 한 번 수정·개선합니다.']
+    },
+    '피드백·성찰': {
+      summary:'자신의 첫 생각을 결과나 다른 해석과 비교하며 다듬는 앱입니다.',
+      steps:['먼저 자신의 예상, 답 또는 해석을 남깁니다.','제시된 결과나 다른 해석과 비교해 차이와 근거를 찾습니다.','무엇을 고쳤는지와 배운 점을 한 문장으로 정리합니다.']
+    }
+  };
 
   function route() {
     return `#/step-${state.step}/${encodeURIComponent(state.subject)}/${state.grade}/${state.idea}`;
@@ -29,6 +51,8 @@
     return changed;
   }
   function renderStage(focus=false) {
+    document.documentElement.classList.toggle('intro-active',state.step===0);
+    document.body.classList.toggle('intro-active',state.step===0);
     document.querySelectorAll('.stage-panel').forEach(panel=>{
       const active=Number(panel.dataset.stage)===state.step;
       panel.hidden=!active;
@@ -117,6 +141,7 @@
   }
   function renderPrompt() {
     const u=currentUnit(), idea=currentIdea();
+    const guide=IDEA_GUIDE[idea.kind];
     $('selection-summary').textContent=`${u.subject} · ${u.grade}학년 · ${u.unit}`;
     $('grade-heading-note').textContent=`${u.subject} · 학년마다 하나의 대표 단원을 골랐어요`;
     $('ideas-context').textContent=`${u.subject} · ${u.grade}학년 · ${u.unit}`;
@@ -125,6 +150,9 @@
     $('detail-kind').textContent=idea.kind;
     $('detail-mission').textContent=idea.mission;
     $('detail-behavior').textContent=idea.behavior;
+    $('detail-overview').textContent=`이 아이디어는 ${guide.summary} 이 프롬프트는 ${u.subject} ‘${u.unit}’ 수업에서 학생이 직접 활동하고 결과를 확인할 수 있는 웹앱 제작을 요청합니다.`;
+    $('detail-steps').replaceChildren(...guide.steps.map(step=>el('li','',step)));
+    $('detail-focus').textContent=u.focus;
     $('prompt-context').textContent=`${u.subject} · ${u.grade}학년 · ${idea.title}`;
     prompt.value=makePrompt();
     updateLength();
@@ -167,10 +195,6 @@
     if(state.step===0)return;
     if(history.state?.hasPreviousApp)history.back();
     else navigate(state.step-1);
-  });
-  $('header-help').addEventListener('click',()=>{
-    if(state.step!==1)navigate(1);
-    $('howto').scrollIntoView({behavior:'smooth',block:'nearest'});
   });
   $('choose-subject').addEventListener('click',()=>navigate(1));
   document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`)?.focus();});
