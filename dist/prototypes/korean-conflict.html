@@ -4,75 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>갈등 분기 이야기 · 국어 수업 앱 예시</title>
-  <style>
-    :root{font-family:system-ui,"Noto Sans KR","Malgun Gothic",sans-serif;color:#19313b;background:#f4f7f4}
-    *{box-sizing:border-box}body{margin:0;padding:22px;line-height:1.55}button,input{font:inherit}button{cursor:pointer}
-    .app{max-width:940px;margin:auto}.top{display:flex;align-items:start;justify-content:space-between;gap:16px;margin-bottom:18px}
-    .tag{display:inline-block;background:#dff1e5;color:#12664d;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800}
-    h1{font-size:clamp(25px,4vw,34px);letter-spacing:-.05em;margin:8px 0 4px}p{margin:0}.sub{color:#5d7275;font-size:14px}
-    .reset{border:1px solid #c6d8ce;background:#fff;color:#205944;border-radius:9px;padding:9px 13px;font-weight:800;white-space:nowrap}
-    .grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:15px}.card{background:#fff;border:1px solid #dce7e0;border-radius:16px;padding:22px;box-shadow:0 10px 26px #153d3110}
-    h2{font-size:18px;letter-spacing:-.03em;margin:0 0 10px}.story{font-size:17px;line-height:1.85}.story strong{color:#14664c}
-    .question{font-weight:800;margin:0 0 12px}.choices{display:grid;gap:9px}.choice{width:100%;border:1px solid #bcd6c5;background:#f8fcf9;color:#214737;border-radius:10px;padding:12px 14px;text-align:left;font-weight:700;min-height:49px}
-    .choice:hover,.choice:focus-visible{background:#e7f5e9;border-color:#4c9b71}.choice:focus-visible,.reset:focus-visible,.save:focus-visible,input:focus-visible{outline:3px solid #e3ae45;outline-offset:2px}
-    .reaction{background:#f0f6fa;border-left:4px solid #4685a5;border-radius:8px;padding:12px 14px;margin-bottom:16px}
-    .result{margin-top:15px}.result h2{margin-bottom:7px}.status{display:inline-block;border-radius:999px;padding:4px 10px;background:#e0f2e7;color:#176047;font-size:12px;font-weight:900;margin-bottom:7px}.status.open{background:#fff0dc;color:#8c5515}
-    .timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.timeline div{background:#f4f7f3;border-radius:10px;padding:12px}.timeline strong{display:block;color:#11694c;font-size:12px;margin-bottom:5px}.timeline p{font-size:13px}
-    .compare{border-top:1px solid #e2ebe4;padding-top:14px;margin-top:15px}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.compare-item{background:#f3f8f4;border-radius:9px;padding:11px;font-size:13px}.compare-item strong{display:block;color:#176047;margin-bottom:5px}.compare-item p+p{margin-top:5px}
-    .reflect{border-top:1px solid #e2ebe4;padding-top:14px;margin-top:15px}.reflect label{font-weight:800;display:block;font-size:14px;margin-bottom:6px}.reflect input{width:100%;border:1px solid #c7d9cf;border-radius:8px;padding:10px}.save{border:0;border-radius:8px;background:#137454;color:white;font-weight:800;padding:10px 15px;margin-top:9px}.saved{color:#195b47;font-size:14px;margin-top:9px;overflow-wrap:anywhere}
-    .hint{font-size:12px;color:#6f8181;margin-top:10px}[hidden]{display:none!important}
-    @media(max-width:720px){body{padding:13px}.grid{grid-template-columns:1fr}.card{padding:17px}.top{display:block}.reset{font-size:12px;margin-top:10px}.timeline,.compare-grid{grid-template-columns:1fr}.timeline div{padding:9px 11px}}
-  </style>
 </head>
-<body>
-  <main class="app">
-    <div class="top"><div><span class="tag">국어 · 문학 속 갈등</span><h1>갈등 분기 이야기</h1><p class="sub">인물의 말을 바꾸고 갈등이 어떻게 전개·해결되는지 살펴보세요.</p></div><button class="reset" id="restart" type="button">처음부터</button></div>
-    <div class="grid">
-      <section class="card" aria-labelledby="story-title"><h2 id="story-title">이야기 속 상황</h2><p class="story">학급 발표를 함께 준비하던 <strong>지우</strong>와 <strong>민서</strong>는 마지막 장면을 놓고 의견이 다릅니다. 지우는 두 인물이 다투는 장면을, 민서는 화해한 뒤의 장면을 보여 주고 싶습니다. 발표까지 10분 남았습니다.</p><p class="hint">갈등의 원인: 마지막 장면을 고르는 기준이 다릅니다.</p></section>
-      <section class="card" aria-labelledby="play-title"><h2 id="play-title">지우가 어떻게 말할까요?</h2>
-        <div id="first-step"><p class="question">첫 번째 선택</p><div class="choices" id="first-choices"></div></div>
-        <div id="second-step" hidden><p class="reaction" id="reaction" aria-live="polite"></p><p class="question">그다음에는 어떻게 할까요?</p><div class="choices" id="second-choices"></div></div>
-        <div class="result" id="result" hidden aria-live="polite"><span class="status" id="status"></span><h2>이야기의 흐름</h2><p id="ending"></p><div class="timeline"><div><strong>갈등의 원인</strong><p>마지막 장면을 고르는 기준이 달랐다.</p></div><div><strong>갈등의 전개</strong><p id="development"></p></div><div><strong>해결 또는 미해결</strong><p id="resolution"></p></div></div><div class="compare" id="compare" hidden><h2>선택 결과 비교</h2><div class="compare-grid" id="compare-grid"></div></div><div class="reflect"><label for="reflection">인물의 선택에 따라 갈등은 어떻게 달라졌나요?</label><input id="reflection" placeholder="갈등은 … 때문에 생겼고, …을 통해 …"><button class="save" id="save-reflection" type="button">내 생각 남기기</button><p class="saved" id="saved-reflection" aria-live="polite"></p></div><p class="hint">다른 선택을 비교하려면 ‘처음부터’를 눌러 주세요. 문장은 자동 채점하지 않습니다.</p></div>
-      </section>
-    </div>
-  </main>
-  <script>
-    (()=>{
-      const first=[
-        {label:'“네 생각은 틀렸어. 내 장면만 쓰자.”',development:'지우가 목소리를 높이자 민서는 말을 멈춘다. 두 사람은 발표보다 서로의 말투에 신경 쓴다.'},
-        {label:'“왜 그 장면이 중요하다고 생각해?”',development:'민서는 화해 장면이 이야기의 변화를 보여 준다고 설명한다. 지우도 자신의 이유를 말한다.'},
-        {label:'“알겠어. 네가 원하는 대로 하자.”',development:'발표 준비는 계속되지만 지우는 자기 생각을 말하지 못한 채 아쉬움을 느낀다.'}
-      ];
-      const second=[
-        {label:'서로의 이유를 듣고 두 장면을 이어 본다.',resolved:true},
-        {label:'더 이야기하지 않고 한 사람의 안으로 결정한다.',resolved:false}
-      ];
-      const $=id=>document.getElementById(id);
-      let firstIndex=null;
-      const runs=[];
-      function makeButton(item,handler){const button=document.createElement('button');button.type='button';button.className='choice';button.textContent=item.label;button.addEventListener('click',handler);return button;}
-      function restart(){firstIndex=null;$('first-step').hidden=false;$('second-step').hidden=true;$('result').hidden=true;$('reflection').value='';$('saved-reflection').textContent='';$('first-choices').replaceChildren(...first.map((item,index)=>makeButton(item,()=>chooseFirst(index))));$('second-choices').replaceChildren();}
-      function chooseFirst(index){firstIndex=index;$('reaction').textContent=first[index].development;$('first-step').hidden=true;$('second-step').hidden=false;$('second-choices').replaceChildren(...second.map((item)=>makeButton(item,()=>chooseSecond(item.resolved))));document.querySelector('#second-choices button')?.focus();}
-      function chooseSecond(resolved){
-        const endings=resolved?[
-          '지우가 거친 말을 사과하고 서로의 이유를 듣는다. 두 사람은 다툼과 화해 장면을 이어 발표하기로 한다.',
-          '두 사람은 서로의 이유를 듣고 다툼과 화해 장면을 이어 발표하기로 한다.',
-          '지우가 자신의 생각을 차분히 말한다. 두 사람은 두 장면을 이어 발표하기로 한다.'
-        ]:[
-          '지우의 안으로 끝내지만 민서는 납득하지 못한다. 발표는 마치지만 두 사람의 갈등은 남는다.',
-          '이유를 들었지만 함께 결정하지 못한다. 발표는 진행되지만 의견 차이는 남는다.',
-          '민서의 안으로 끝내지만 지우는 아쉬움을 숨긴다. 겉으로는 조용해도 갈등은 남는다.'
-        ];
-        $('second-step').hidden=true;$('result').hidden=false;$('status').textContent=resolved?'대화로 갈등 해결':'갈등이 남음';$('status').classList.toggle('open',!resolved);$('ending').textContent=endings[firstIndex];$('development').textContent=first[firstIndex].development;$('resolution').textContent=resolved?'서로의 이유를 듣고 장면을 조정했다.':'한 사람의 안으로 결정해 의견 차이가 남았다.';
-        runs.push({choice:first[firstIndex].label,outcome:resolved?'대화로 해결':'갈등이 남음',ending:endings[firstIndex]});
-        $('compare').hidden=runs.length<2;
-        if(runs.length>=2){$('compare-grid').replaceChildren(...runs.slice(-2).map((run,index)=>{const item=document.createElement('div');item.className='compare-item';const title=document.createElement('strong');title.textContent=index===0?'앞선 선택':'이번 선택';const choice=document.createElement('p');choice.textContent=run.choice;const outcome=document.createElement('p');outcome.textContent=`${run.outcome} · ${run.ending}`;item.append(title,choice,outcome);return item;}));}
-        $('reflection').focus();
-      }
-      $('restart').addEventListener('click',restart);
-      $('save-reflection').addEventListener('click',()=>{$('saved-reflection').textContent=$('reflection').value.trim()?`내 생각: ${$('reflection').value.trim()}`:'한 문장을 입력해 주세요.';});
-      restart();
-    })();
-  </script>
+<body style="margin:0;background:#f4f7f4">
+  <korean-conflict-app></korean-conflict-app>
+  <script src="korean-conflict.js"></script>
 </body>
 </html>

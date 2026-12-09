@@ -168,7 +168,13 @@
     prompt.value=makePrompt();
     const hasShowcase=Boolean(currentShowcase());
     $('showcase-note').hidden=!hasShowcase;
-    $('go-share').textContent=hasShowcase?'복사한 프롬프트 붙여넣기 체험':'결과물 저장 안내';
+    document.querySelector('.prompt-body').classList.toggle('showcase-selected',hasShowcase);
+    $('copy-prompt').textContent=hasShowcase?'① 프롬프트 복사':'프롬프트 복사';
+    $('go-share').textContent=hasShowcase?'② 모의 AI 체험으로 이동':'결과물 저장 안내';
+    $('go-share').className=hasShowcase?'primary-button':'outline-button';
+    $('gemini-link').textContent=hasShowcase?'나중에 Gemini Canvas에서 직접 만들기':'Gemini Canvas 열기';
+    if(hasShowcase)$('copy-prompt').after($('go-share'));
+    else document.querySelector('.options').after($('go-share'));
     updateLength();
   }
   function renderAll(resetPrompt=true){renderSubjects();renderGrades();renderIdeas();if(resetPrompt){renderPrompt();resetDemo();}}
@@ -186,7 +192,10 @@
     $('show-example').disabled=true;
     $('demo-result').hidden=true;
     $('demo-empty').hidden=false;
-    $('demo-iframe').removeAttribute('src');
+    $('demo-app').replaceChildren();
+    $('simulation-shell').classList.remove('has-result');
+    $('demo-prompt-details').open=true;
+    $('demo-prompt-summary').textContent='제작 프롬프트 붙여넣기';
   }
 
   prompt.addEventListener('input',updateLength);
@@ -199,9 +208,12 @@
   $('show-example').addEventListener('click',()=>{
     const showcase=currentShowcase();
     if(!showcase||!$('demo-prompt').value.trim())return;
-    $('demo-iframe').src=showcase.preview;
+    $('demo-app').replaceChildren(document.createElement(showcase.component));
     $('demo-empty').hidden=true;
     $('demo-result').hidden=false;
+    $('simulation-shell').classList.add('has-result');
+    $('demo-prompt-details').open=false;
+    $('demo-prompt-summary').textContent='입력한 프롬프트 다시 보기';
     $('demo-result').scrollIntoView({behavior:'smooth',block:'nearest'});
   });
   $('reset-demo').addEventListener('click',resetDemo);
