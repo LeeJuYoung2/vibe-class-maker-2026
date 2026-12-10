@@ -44,7 +44,7 @@ for (const subject of subjects) {
   assert.ok(html.includes('role="img"') || subject === '도덕', `${subject}: visual representation missing`);
   if (subject === '과학') { app.state.answer = '아래'; app.state.revealed = true; app.state.forceLevel = 4; app.state.previousForceLevel = 2; app.render(); html = nodes.get('body').innerHTML; assert.ok(html.includes('4/4')); assert.ok(html.includes('이전 2단계 → 현재 4단계')); }
   if (subject === '수학') { app.state.relation = 'inverse'; app.state.previousA = 3; app.state.a = 4; app.render(); html = nodes.get('body').innerHTML; assert.ok(html.includes('반비례는 x가 양수인 구간')); assert.ok(html.includes('이전 상수 3')); assert.ok(html.includes('절반이 됩니다')); }
-  if (subject === '역사') { app.state.conditions = [false, false, false, false]; app.render(); }
+  if (subject === '역사') { app.state.conditions = [false, false, false, false]; app.render(); html = nodes.get('body').innerHTML; assert.ok(html.includes('settlement no-water')); }
   if (subject === '체육') { app.state.rest = 0; app.render(); html = nodes.get('body').innerHTML; assert.ok(html.includes('총 18분')); }
   console.log(`${subject}: rendered`);
 }
