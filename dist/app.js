@@ -150,7 +150,7 @@
   }
   function renderIdeas() {
     ideas.replaceChildren();
-    const featuredLayout=state.subject==='국어'||studentMode();
+    const featuredLayout=state.subject==='국어'||studentMode()||currentUnit().ideas.some((_,index)=>SHOWCASES.some(x=>x.subject===state.subject&&x.grade===state.grade&&x.idea===index));
     ideas.classList.toggle('featured-grid',featuredLayout);
     document.querySelector('.stage-panel[data-stage="3"]').classList.toggle('featured-stage',featuredLayout);
     currentUnit().ideas.forEach((idea,i)=>{
@@ -251,7 +251,9 @@
   $('confirm-demo').addEventListener('click',()=>{
     const showcase=currentShowcase();
     if(!showcase||$('demo-confirm').hidden)return;
-    $('demo-app').replaceChildren(document.createElement(showcase.component));
+    const prototype=document.createElement(showcase.component);
+    if(showcase.component==='course-prototype-app')prototype.setAttribute('data-subject',showcase.subject);
+    $('demo-app').replaceChildren(prototype);
     $('demo-confirm').hidden=true;
     $('demo-result').hidden=false;
     $('demo-result').scrollIntoView({behavior:'smooth',block:'nearest'});
