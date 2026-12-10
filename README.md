@@ -11,7 +11,8 @@
 - `dist/curriculum.js`: 교과, 추천 학년, 대표 단원, 성취기준, 학습 내용, 5개 아이디어
 - `dist/student-project.js`: 학생 프로젝트의 주제와 5개 앱 아이디어. 교과 성취기준과 분리한 데이터
 - `dist/showcases.js`: 국어와 학생 프로젝트의 대표 아이디어 및 제작 프롬프트
-- `dist/course-showcases.js`: 나머지 11개 교과의 대표 아이디어 설명과 맞춤 제작 프롬프트
+- `dist/course-showcases.js`: 나머지 11개 교과의 대표 아이디어 설명과 사전 제작 체험 연결
+- `dist/prompt-library.js`: 36개 단원의 수업 장면·자료·핵심 질문과 180개 아이디어별 제작 지시
 - `dist/prototypes/`: 로그인 없이 실행되는 사전 제작 예시 앱. 국어와 학생 프로젝트는 개별 웹 컴포넌트, 나머지 교과는 `course-apps.js`의 교과별 체험 화면을 사용합니다.
 - `dist/app.js`: 화면 동작과 그 외 아이디어의 Gemini Canvas용 제작·수정 프롬프트 형식
 - `dist/styles.css`: 반응형 화면 디자인

@@ -100,17 +100,23 @@
   function makePrompt(unit=currentUnit(), idea=currentIdea()) {
     const s = settings();
     const showcase=currentShowcase();
-    if(showcase){
+    if(showcase&&(studentMode()||showcase.subject==='국어')){
       return showcase.prompt.replace(/{{(unit|standard|focus|minutes|level|mode)}}/g,(_,key)=>({unit:unit.unit,standard:unit.standard?`${unit.standard.code} ${unit.standard.text}`:'',focus:unit.focus,minutes:s.minutes,level:s.level,mode:s.mode})[key]);
     }
+    if(!studentMode())return window.buildUnitPrompt(unit,idea,state.idea,s);
     if(studentMode()){
       return `당신은 중학교 학생의 학교 접근성 개선 프로젝트를 돕는 웹앱 제작 파트너입니다. 실행 가능한 한국어 웹앱을 만들어 주세요.\n\n[프로젝트]\n- 주제: ${unit.unit}\n- 목표: ${unit.focus}\n- 활동 시간: ${s.minutes}분 / 학생 수준: ${s.level} / 활동 방식: ${s.mode}\n\n[만들 앱]\n- 이름: ${idea.title}\n- 핵심 동작: ${idea.mission}.\n- 상호작용: ${idea.behavior}\n- 학생 사용 흐름: ${idea.steps.join(' → ')}\n\n[제작 조건]\n1. 실제 학교의 시설 현황을 지어내지 마세요. 시작 사례는 '가상 예시'로 표시하고 학생이 직접 관찰한 사실로 바꿀 수 있게 해 주세요.\n2. 학생이 관찰한 어려움, 개선 방법, 그 이유를 직접 입력하고 결과를 비교하거나 수정할 수 있게 해 주세요.\n3. 시설의 법적 기준 충족 여부를 자동 판정하지 말고 실제 이용자와 학교 담당자에게 확인할 질문을 남기게 해 주세요.\n4. 로그인, 외부 API, 지도 서비스, 사진 업로드, 개인정보 수집 없이 작동하게 해 주세요. 스마트폰·PC와 키보드 사용을 지원해 주세요.\n5. 가능하면 HTML 한 파일에 CSS와 JavaScript를 포함하고, 예시 데이터를 쉽게 고칠 수 있게 분리해 주세요.\n6. 미리보기에서 모든 버튼과 입력이 실제로 작동하는지 확인하고 오류가 있으면 고쳐 주세요.\n\n완성된 앱과 학생이 3분간 시도할 활동 순서를 보여 주세요.`;
     }
     return `당신은 중학교 교사의 수업용 웹앱 제작 파트너입니다. Gemini Canvas에서 학생이 바로 실행할 수 있는 작은 웹앱을 만들어 주세요.\n\n[수업 맥락]\n- 교과: ${unit.subject}\n- 학년: 중학교 ${unit.grade}학년 (학교 편성에 맞게 조정 가능)\n- 대표 단원: ${unit.unit}\n- 2022 개정 교육과정 관련 성취기준: ${unit.standard.code} ${unit.standard.text}\n- 이번 활동의 학습 내용: ${unit.focus}\n- 수업 시간: ${s.minutes}분 / 학생 수준: ${s.level} / 활동 방식: ${s.mode}\n\n[만들 앱]\n- 이름: ${idea.title}\n- 활동 유형: ${idea.kind}\n- 핵심 동작: ${idea.mission}.\n- 상호작용: ${idea.behavior}\n\n[제작 조건]\n1. 한국어 화면으로 만들고, 학생이 설명 없이도 '시작 → 조작·선택 → 결과 확인 → 다시 시도' 흐름을 이해하게 해 주세요.\n2. 학생이 직접 예측하거나 선택한 뒤 결과와 이유를 확인하게 하고, 마지막에 한 문장으로 학습 내용을 설명하게 해 주세요. 정답만 표시하는 퀴즈로 끝내지 마세요.\n3. 스마트폰과 PC에서 모두 읽고 누르기 쉽게 만들고, 큰 글자와 충분한 색 대비, 키보드 조작을 지원해 주세요.\n4. 외부 API, 로그인, 유료 서비스, 개인정보 수집 없이 실행되는 간단한 앱으로 만들어 주세요. 가능하면 하나의 HTML 파일에 CSS와 JavaScript를 포함해 주세요.\n5. 교사가 예시 문항과 자료를 쉽게 바꿀 수 있게 데이터 부분을 분리해 주세요. 역사·사회·예술 등의 사실, 인용, 이미지나 음원은 검증되지 않은 내용을 지어내지 말고 교사 입력용 예시로 표시해 주세요.\n6. 성취기준 문구와 실제 작동을 혼동하지 않도록 앱의 목적과 사용법을 2~3문장으로 설명하고, 실행 가능한 결과물을 미리보기로 보여 주세요. 코드 오류가 있으면 직접 수정해 주세요.\n\n완성 후 먼저 작동하는 앱을 보여 주고, 수업에서 3분간 시도할 활동 순서를 덧붙여 주세요.`;
   }
   function makeRevision() {
+    const unit=currentUnit();
     const idea = currentIdea();
     const extra = $('revision-request').value.trim();
+    const spec=window.UNIT_PROMPT_SPECS?.[`${unit.subject}|${unit.grade}`];
+    if(spec){
+      return `방금 만든 '${idea.title}' 앱을 ${unit.subject} ‘${unit.unit}’ 수업에 맞게 수정해 주세요. 이미 작동하는 기능은 유지해 주세요.\n\n[수업에서 더 분명하게 할 점]\n- 학생의 핵심 질문: ${spec.question}\n- 이 앱의 핵심 상호작용: ${spec.actions[state.idea]}\n- 내용 확인 기준: ${spec.check}\n\n학생이 처음 생각이나 예상을 남기고, 직접 조작한 결과와 그 이유를 비교하도록 화면을 다듬어 주세요. 바뀐 내용은 눈에 띄게 표시하고 한 번 더 시도할 수 있게 해 주세요.${extra?'\n\n추가 요청: '+extra:''}\n\n수정 뒤 미리보기에서 입력, 선택, 결과 변화, 다시 시도가 실제로 작동하는지 확인하고 오류를 고쳐 주세요.`;
+    }
     return `방금 만든 '${idea.title}' 앱을 수정해 주세요. 기존에 작동하는 기능은 유지하고, 학생이 ${idea.mission}는 과정을 더 쉽고 분명하게 만들어 주세요. 선택·조작 직후에는 왜 그런 결과가 나왔는지 짧은 설명을 보여 주고, 다시 시도 버튼을 눈에 띄게 배치해 주세요.${extra ? '\n추가 요청: ' + extra : ''}\n수정 후 실제 미리보기에서 버튼과 입력이 작동하는지 확인하고 오류를 고쳐 주세요.`;
   }
   function el(tag, cls, text) {
@@ -177,6 +183,7 @@
     const u=currentUnit(), idea=currentIdea();
     const guide=IDEA_GUIDE[idea.kind];
     const showcase=currentShowcase();
+    const unitSpec=window.UNIT_PROMPT_SPECS?.[`${u.subject}|${u.grade}`];
     const context=studentMode()?`${STUDENT_SUBJECT} · ${u.unit}`:`${u.subject} · ${u.grade}학년 · ${u.unit}`;
     $('selection-summary').textContent=context;
     $('stage-two-title').textContent=studentMode()?'학생 프로젝트 주제':'학년별 대표 단원';
@@ -191,7 +198,7 @@
     $('detail-kind').textContent=idea.kind;
     $('detail-mission').textContent=idea.mission;
     $('detail-behavior').textContent=idea.behavior;
-    $('detail-overview').textContent=showcase?.overview||idea.overview||`이 아이디어는 ${guide.summary} 이 프롬프트는 ${u.subject} ‘${u.unit}’ 수업에서 학생이 직접 활동하고 결과를 확인할 수 있는 웹앱 제작을 요청합니다.`;
+    $('detail-overview').textContent=showcase?.overview||idea.overview||(unitSpec?`이 앱은 ‘${u.unit}’ 단원의 장면을 다룹니다. ${unitSpec.scene} 주요 활동: ${unitSpec.actions[state.idea]} 학생은 “${unitSpec.question}”라는 질문을 바탕으로 결과와 근거를 비교합니다.`:`이 아이디어는 ${guide.summary} 이 프롬프트는 ${u.subject} ‘${u.unit}’ 수업에서 학생이 직접 활동하고 결과를 확인할 수 있는 웹앱 제작을 요청합니다.`);
     $('detail-steps').replaceChildren(...(showcase?.steps||idea.steps||guide.steps).map(step=>el('li','',step)));
     $('detail-focus-heading').textContent=studentMode()?'프로젝트에서 확인할 내용':'수업에서 확인할 내용';
     $('detail-focus').textContent=u.focus;
