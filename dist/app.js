@@ -135,6 +135,9 @@
   }
   function renderIdeas() {
     ideas.replaceChildren();
+    const koreanLayout=state.subject==='국어';
+    ideas.classList.toggle('korean-grid',koreanLayout);
+    document.querySelector('.stage-panel[data-stage="3"]').classList.toggle('korean-stage',koreanLayout);
     currentUnit().ideas.forEach((idea,i)=>{
       const card=el('article','idea-card'+(state.idea===i?' selected':''));
       const icon=el('div','idea-icon',ICONS[i]);icon.setAttribute('aria-hidden','true');
@@ -143,10 +146,16 @@
       if(SHOWCASES.some(x=>x.subject===state.subject&&x.grade===state.grade&&x.idea===i))b.append(el('span','showcase-badge','현장 체험 가능'));
       b.addEventListener('click',e=>{e.stopPropagation();state.idea=i;keepChoiceOnCurrentPage();navigate(4,true);});
       main.append(b);
-      const copy=el('button','idea-copy','복사');copy.type='button';copy.setAttribute('aria-label',`${idea.title} 프롬프트 복사`);
-      copy.addEventListener('click',async e=>{e.stopPropagation();state.idea=i;keepChoiceOnCurrentPage();renderIdeas();renderPrompt();await copyText(prompt.value,'제작 프롬프트를 복사했어요');});
-      card.addEventListener('click',e=>{if(e.target.closest('.idea-copy'))return;state.idea=i;keepChoiceOnCurrentPage();navigate(4,true);});
-      card.append(icon,main,copy);ideas.append(card);
+      if(koreanLayout){
+        card.addEventListener('click',e=>{if(e.target.closest('button'))return;state.idea=i;keepChoiceOnCurrentPage();navigate(4,true);});
+        card.append(icon,main);
+      }else{
+        const copy=el('button','idea-copy','복사');copy.type='button';copy.setAttribute('aria-label',`${idea.title} 프롬프트 복사`);
+        copy.addEventListener('click',async e=>{e.stopPropagation();state.idea=i;keepChoiceOnCurrentPage();renderIdeas();renderPrompt();await copyText(prompt.value,'제작 프롬프트를 복사했어요');});
+        card.addEventListener('click',e=>{if(e.target.closest('.idea-copy'))return;state.idea=i;keepChoiceOnCurrentPage();navigate(4,true);});
+        card.append(icon,main,copy);
+      }
+      ideas.append(card);
     });
   }
   function renderPrompt() {
@@ -194,8 +203,6 @@
     $('demo-empty').hidden=false;
     $('demo-app').replaceChildren();
     $('simulation-shell').classList.remove('has-result');
-    $('demo-prompt-details').open=true;
-    $('demo-prompt-summary').textContent='제작 프롬프트 붙여넣기';
   }
 
   prompt.addEventListener('input',updateLength);
@@ -212,8 +219,6 @@
     $('demo-empty').hidden=true;
     $('demo-result').hidden=false;
     $('simulation-shell').classList.add('has-result');
-    $('demo-prompt-details').open=false;
-    $('demo-prompt-summary').textContent='입력한 프롬프트 다시 보기';
     $('demo-result').scrollIntoView({behavior:'smooth',block:'nearest'});
   });
   $('reset-demo').addEventListener('click',resetDemo);
