@@ -2,8 +2,10 @@
   'use strict';
 
   const SUBJECTS = ['국어','영어','수학','과학','사회','역사','도덕','기술·가정','정보','음악','미술','체육'];
+  const STUDENT_SUBJECT = '학생 프로젝트';
   const ICONS = ['◈','▦','◇','✎','◎'];
   const DATA = window.CURRICULUM;
+  const STUDENT_PROJECT = window.STUDENT_PROJECT;
   const SHOWCASES = window.SHOWCASES || [];
   const state = {subject:'과학', grade:1, idea:0, step:0};
   const $ = (id) => document.getElementById(id);
@@ -35,6 +37,7 @@
       steps:['먼저 자신의 예상, 답 또는 해석을 남깁니다.','제시된 결과나 다른 해석과 비교해 차이와 근거를 찾습니다.','무엇을 고쳤는지와 배운 점을 한 문장으로 정리합니다.']
     }
   };
+  function studentMode() { return state.subject===STUDENT_SUBJECT; }
 
   function route() {
     return `#/step-${state.step}/${encodeURIComponent(state.subject)}/${state.grade}/${state.idea}`;
@@ -44,9 +47,9 @@
     if(!match) return false;
     let subject;
     try{subject=decodeURIComponent(match[2]);}catch(e){return false;}
-    if(!SUBJECTS.includes(subject)) return false;
+    if(!SUBJECTS.includes(subject)&&subject!==STUDENT_SUBJECT) return false;
     const grade=Number(match[3]),idea=Number(match[4]);
-    if(!DATA.some(x=>x.subject===subject&&x.grade===grade)) return false;
+    if(subject===STUDENT_SUBJECT ? grade!==1 : !DATA.some(x=>x.subject===subject&&x.grade===grade)) return false;
     const changed=state.subject!==subject||state.grade!==grade||state.idea!==idea;
     Object.assign(state,{step:Number(match[1]),subject,grade,idea});
     return changed;
@@ -55,6 +58,7 @@
     const hasShowcase=Boolean(currentShowcase());
     $('demo-stage').hidden=!hasShowcase;
     $('finish-stage').hidden=hasShowcase;
+    document.querySelector('.stage-panel[data-stage="5"] .source-section').hidden=studentMode();
     document.documentElement.classList.toggle('intro-active',state.step===0);
     document.body.classList.toggle('intro-active',state.step===0);
     document.querySelectorAll('.stage-panel').forEach(panel=>{
@@ -64,7 +68,8 @@
     });
     const progress=$('stage-progress');
     progress.replaceChildren();
-    STEP_LABELS.forEach((label,index)=>{
+    STEP_LABELS.forEach((original,index)=>{
+      const label=studentMode()&&index===2?'프로젝트 주제':studentMode()&&index===3?'앱 아이디어':original;
       const item=el('span','progress-item'+(index===state.step?' current':index<state.step?' complete':''));
       item.textContent=`${index+1}. ${index===5&&hasShowcase?'AI 체험':label}`;
       if(index===state.step)item.setAttribute('aria-current','step');
@@ -88,7 +93,7 @@
     history.replaceState(history.state,'',route());
   }
 
-  function currentUnit() { return DATA.find(x => x.subject === state.subject && x.grade === state.grade); }
+  function currentUnit() { return studentMode()?STUDENT_PROJECT:DATA.find(x => x.subject === state.subject && x.grade === state.grade); }
   function currentIdea() { return currentUnit().ideas[state.idea]; }
   function currentShowcase() { return SHOWCASES.find(x=>x.subject===state.subject&&x.grade===state.grade&&x.idea===state.idea); }
   function settings() { return {minutes:$('lesson-minutes').value, level:$('student-level').value, mode:$('class-mode').value}; }
@@ -96,7 +101,10 @@
     const s = settings();
     const showcase=currentShowcase();
     if(showcase){
-      return showcase.prompt.replace(/{{(unit|standard|focus|minutes|level|mode)}}/g,(_,key)=>({unit:unit.unit,standard:`${unit.standard.code} ${unit.standard.text}`,focus:unit.focus,minutes:s.minutes,level:s.level,mode:s.mode})[key]);
+      return showcase.prompt.replace(/{{(unit|standard|focus|minutes|level|mode)}}/g,(_,key)=>({unit:unit.unit,standard:unit.standard?`${unit.standard.code} ${unit.standard.text}`:'',focus:unit.focus,minutes:s.minutes,level:s.level,mode:s.mode})[key]);
+    }
+    if(studentMode()){
+      return `당신은 중학교 학생의 학교 접근성 개선 프로젝트를 돕는 웹앱 제작 파트너입니다. 실행 가능한 한국어 웹앱을 만들어 주세요.\n\n[프로젝트]\n- 주제: ${unit.unit}\n- 목표: ${unit.focus}\n- 활동 시간: ${s.minutes}분 / 학생 수준: ${s.level} / 활동 방식: ${s.mode}\n\n[만들 앱]\n- 이름: ${idea.title}\n- 핵심 동작: ${idea.mission}.\n- 상호작용: ${idea.behavior}\n- 학생 사용 흐름: ${idea.steps.join(' → ')}\n\n[제작 조건]\n1. 실제 학교의 시설 현황을 지어내지 마세요. 시작 사례는 '가상 예시'로 표시하고 학생이 직접 관찰한 사실로 바꿀 수 있게 해 주세요.\n2. 학생이 관찰한 어려움, 개선 방법, 그 이유를 직접 입력하고 결과를 비교하거나 수정할 수 있게 해 주세요.\n3. 시설의 법적 기준 충족 여부를 자동 판정하지 말고 실제 이용자와 학교 담당자에게 확인할 질문을 남기게 해 주세요.\n4. 로그인, 외부 API, 지도 서비스, 사진 업로드, 개인정보 수집 없이 작동하게 해 주세요. 스마트폰·PC와 키보드 사용을 지원해 주세요.\n5. 가능하면 HTML 한 파일에 CSS와 JavaScript를 포함하고, 예시 데이터를 쉽게 고칠 수 있게 분리해 주세요.\n6. 미리보기에서 모든 버튼과 입력이 실제로 작동하는지 확인하고 오류가 있으면 고쳐 주세요.\n\n완성된 앱과 학생이 3분간 시도할 활동 순서를 보여 주세요.`;
     }
     return `당신은 중학교 교사의 수업용 웹앱 제작 파트너입니다. Gemini Canvas에서 학생이 바로 실행할 수 있는 작은 웹앱을 만들어 주세요.\n\n[수업 맥락]\n- 교과: ${unit.subject}\n- 학년: 중학교 ${unit.grade}학년 (학교 편성에 맞게 조정 가능)\n- 대표 단원: ${unit.unit}\n- 2022 개정 교육과정 관련 성취기준: ${unit.standard.code} ${unit.standard.text}\n- 이번 활동의 학습 내용: ${unit.focus}\n- 수업 시간: ${s.minutes}분 / 학생 수준: ${s.level} / 활동 방식: ${s.mode}\n\n[만들 앱]\n- 이름: ${idea.title}\n- 활동 유형: ${idea.kind}\n- 핵심 동작: ${idea.mission}.\n- 상호작용: ${idea.behavior}\n\n[제작 조건]\n1. 한국어 화면으로 만들고, 학생이 설명 없이도 '시작 → 조작·선택 → 결과 확인 → 다시 시도' 흐름을 이해하게 해 주세요.\n2. 학생이 직접 예측하거나 선택한 뒤 결과와 이유를 확인하게 하고, 마지막에 한 문장으로 학습 내용을 설명하게 해 주세요. 정답만 표시하는 퀴즈로 끝내지 마세요.\n3. 스마트폰과 PC에서 모두 읽고 누르기 쉽게 만들고, 큰 글자와 충분한 색 대비, 키보드 조작을 지원해 주세요.\n4. 외부 API, 로그인, 유료 서비스, 개인정보 수집 없이 실행되는 간단한 앱으로 만들어 주세요. 가능하면 하나의 HTML 파일에 CSS와 JavaScript를 포함해 주세요.\n5. 교사가 예시 문항과 자료를 쉽게 바꿀 수 있게 데이터 부분을 분리해 주세요. 역사·사회·예술 등의 사실, 인용, 이미지나 음원은 검증되지 않은 내용을 지어내지 말고 교사 입력용 예시로 표시해 주세요.\n6. 성취기준 문구와 실제 작동을 혼동하지 않도록 앱의 목적과 사용법을 2~3문장으로 설명하고, 실행 가능한 결과물을 미리보기로 보여 주세요. 코드 오류가 있으면 직접 수정해 주세요.\n\n완성 후 먼저 작동하는 앱을 보여 주고, 수업에서 3분간 시도할 활동 순서를 덧붙여 주세요.`;
   }
@@ -113,6 +121,7 @@
   }
   function renderSubjects() {
     subjects.replaceChildren();
+    $('student-project-select').setAttribute('aria-pressed',String(studentMode()));
     SUBJECTS.forEach(name => {
       const b=el('button','subject-btn',name);
       b.type='button';b.setAttribute('aria-pressed',String(state.subject===name));
@@ -122,6 +131,13 @@
   }
   function renderGrades() {
     grades.replaceChildren();
+    $('grade-stage-panel').hidden=studentMode();
+    $('student-project-intro').hidden=!studentMode();
+    const note=$('curriculum-note');note.replaceChildren();
+    if(studentMode()){
+      note.append(el('div','note-title','◉ 프로젝트 목표'),el('p','',STUDENT_PROJECT.focus),el('p','notice','실제 학교의 시설 상태는 직접 관찰하고, 개선안은 이용자와 학교 담당자의 의견을 확인해 다듬어 주세요.'));
+      return;
+    }
     for(let grade=1;grade<=3;grade++){
       const unit=DATA.find(x=>x.subject===state.subject && x.grade===grade);
       const b=el('button','grade-btn');b.type='button';b.setAttribute('aria-pressed',String(state.grade===grade));
@@ -130,14 +146,13 @@
       grades.append(b);
     }
     const u=currentUnit();
-    const note=$('curriculum-note');note.replaceChildren();
     note.append(el('div','note-title','◉ 관련 성취기준'),el('p','',`${u.standard.code} ${u.standard.text}`),el('p','focus',`학습 내용 · ${u.focus}`),el('p','notice','※ 중학교 1~3학년군 성취기준입니다. 표시된 학년은 체험용 추천 배치이며, 학교·교과서에 따라 다릅니다.'));
   }
   function renderIdeas() {
     ideas.replaceChildren();
-    const koreanLayout=state.subject==='국어';
-    ideas.classList.toggle('korean-grid',koreanLayout);
-    document.querySelector('.stage-panel[data-stage="3"]').classList.toggle('korean-stage',koreanLayout);
+    const featuredLayout=state.subject==='국어'||studentMode();
+    ideas.classList.toggle('featured-grid',featuredLayout);
+    document.querySelector('.stage-panel[data-stage="3"]').classList.toggle('featured-stage',featuredLayout);
     currentUnit().ideas.forEach((idea,i)=>{
       const card=el('article','idea-card'+(state.idea===i?' selected':''));
       const icon=el('div','idea-icon',ICONS[i]);icon.setAttribute('aria-hidden','true');
@@ -146,7 +161,7 @@
       if(SHOWCASES.some(x=>x.subject===state.subject&&x.grade===state.grade&&x.idea===i))b.append(el('span','showcase-badge','현장 체험 가능'));
       b.addEventListener('click',e=>{e.stopPropagation();state.idea=i;keepChoiceOnCurrentPage();navigate(4,true);});
       main.append(b);
-      if(koreanLayout){
+      if(featuredLayout){
         card.addEventListener('click',e=>{if(e.target.closest('button'))return;state.idea=i;keepChoiceOnCurrentPage();navigate(4,true);});
         card.append(icon,main);
       }else{
@@ -162,21 +177,32 @@
     const u=currentUnit(), idea=currentIdea();
     const guide=IDEA_GUIDE[idea.kind];
     const showcase=currentShowcase();
-    $('selection-summary').textContent=`${u.subject} · ${u.grade}학년 · ${u.unit}`;
-    $('grade-heading-note').textContent=`${u.subject} · 학년마다 하나의 대표 단원을 골랐어요`;
-    $('ideas-context').textContent=`${u.subject} · ${u.grade}학년 · ${u.unit}`;
-    $('detail-context').textContent=`${u.subject} · ${u.grade}학년 · ${u.unit}`;
+    const context=studentMode()?`${STUDENT_SUBJECT} · ${u.unit}`:`${u.subject} · ${u.grade}학년 · ${u.unit}`;
+    $('selection-summary').textContent=context;
+    $('stage-two-title').textContent=studentMode()?'학생 프로젝트 주제':'학년별 대표 단원';
+    $('grade-heading-note').textContent=studentMode()?'우리 학교에서 더 쉽게 이동하고 이용할 방법을 찾아요':`${u.subject} · 학년마다 하나의 대표 단원을 골랐어요`;
+    $('stage-three-title').textContent=studentMode()?'만들 앱 아이디어':'성취기준과 수업 앱 아이디어';
+    $('standard-heading').textContent=studentMode()?'프로젝트 목표':'관련 성취기준 및 학습 내용';
+    $('ideas-heading').textContent=studentMode()?'학생용 앱 아이디어':'수업 앱 아이디어';
+    $('ideas-heading-note').textContent=studentMode()?'만들고 싶은 앱을 하나 골라 주세요':'서로 다른 활동 방식 중 하나를 고르세요';
+    $('ideas-context').textContent=context;
+    $('detail-context').textContent=context;
     $('detail-title').textContent=idea.title;
     $('detail-kind').textContent=idea.kind;
     $('detail-mission').textContent=idea.mission;
     $('detail-behavior').textContent=idea.behavior;
-    $('detail-overview').textContent=showcase?.overview||`이 아이디어는 ${guide.summary} 이 프롬프트는 ${u.subject} ‘${u.unit}’ 수업에서 학생이 직접 활동하고 결과를 확인할 수 있는 웹앱 제작을 요청합니다.`;
-    $('detail-steps').replaceChildren(...(showcase?.steps||guide.steps).map(step=>el('li','',step)));
+    $('detail-overview').textContent=showcase?.overview||idea.overview||`이 아이디어는 ${guide.summary} 이 프롬프트는 ${u.subject} ‘${u.unit}’ 수업에서 학생이 직접 활동하고 결과를 확인할 수 있는 웹앱 제작을 요청합니다.`;
+    $('detail-steps').replaceChildren(...(showcase?.steps||idea.steps||guide.steps).map(step=>el('li','',step)));
+    $('detail-focus-heading').textContent=studentMode()?'프로젝트에서 확인할 내용':'수업에서 확인할 내용';
     $('detail-focus').textContent=u.focus;
-    $('prompt-context').textContent=`${u.subject} · ${u.grade}학년 · ${idea.title}`;
+    $('prompt-context').textContent=studentMode()?`${STUDENT_SUBJECT} · ${idea.title}`:`${u.subject} · ${u.grade}학년 · ${idea.title}`;
     prompt.value=makePrompt();
     const hasShowcase=Boolean(currentShowcase());
     $('showcase-note').hidden=!hasShowcase;
+    if(hasShowcase)$('showcase-note').textContent=showcase.note||'국어 대표 아이디어는 프롬프트를 복사해 다음 화면에 붙여넣으면 미리 제작한 앱을 체험할 수 있어요.';
+    $('demo-confirm-title').textContent=showcase?.confirmTitle||'이 프롬프트로 미리 만든 예시입니다';
+    $('demo-confirm-desc').textContent=showcase?.confirmDescription||'앞 단계에서 제공한 국어 대표 프롬프트를 바탕으로 사전에 제작한 수업 앱입니다. 지금 붙여넣은 문구를 AI가 분석하거나 즉석에서 생성한 결과는 아닙니다. 문구를 수정해도 예시 앱은 달라지지 않습니다.';
+    $('demo-app').setAttribute('aria-label',`${idea.title} 수업 앱 예시`);
     document.querySelector('.prompt-body').classList.toggle('showcase-selected',hasShowcase);
     $('copy-prompt').textContent=hasShowcase?'① 프롬프트 복사':'프롬프트 복사';
     $('go-share').textContent=hasShowcase?'② 모의 AI 체험으로 이동':'결과물 저장 안내';
@@ -240,6 +266,8 @@
     else navigate(state.step-1);
   });
   $('choose-subject').addEventListener('click',()=>navigate(1));
+  $('student-project-select').addEventListener('click',()=>{state.subject=STUDENT_SUBJECT;state.grade=1;state.idea=0;keepChoiceOnCurrentPage();navigate(2,true);});
+  $('choose-student-idea').addEventListener('click',()=>navigate(3,true));
   document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();(state.step===5?(currentShowcase()?$('stage-five-demo-title'):$('stage-five-finish-title')):document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`))?.focus();});
   window.addEventListener('popstate',()=>{const changed=readRoute();renderAll(changed);renderStage(true);});
   if(!/^#\/step-/.test(location.hash))history.replaceState({vibeRoute:true,hasPreviousApp:false},'',route());
