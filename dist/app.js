@@ -199,6 +199,7 @@
   function resetDemo(){
     $('demo-prompt').value='';
     $('show-example').disabled=true;
+    $('demo-confirm').hidden=true;
     $('demo-result').hidden=true;
     $('demo-empty').hidden=false;
     $('demo-app').replaceChildren();
@@ -215,13 +216,21 @@
   $('show-example').addEventListener('click',()=>{
     const showcase=currentShowcase();
     if(!showcase||!$('demo-prompt').value.trim())return;
-    $('demo-app').replaceChildren(document.createElement(showcase.component));
     $('demo-empty').hidden=true;
-    $('demo-result').hidden=false;
+    $('demo-confirm').hidden=false;
     $('simulation-shell').classList.add('has-result');
-    $('demo-result').scrollIntoView({behavior:'smooth',block:'nearest'});
+    $('demo-confirm').scrollIntoView({behavior:'smooth',block:'nearest'});
+    $('demo-confirm-title').focus({preventScroll:true});
   });
-  $('reset-demo').addEventListener('click',resetDemo);
+  $('confirm-demo').addEventListener('click',()=>{
+    const showcase=currentShowcase();
+    if(!showcase||$('demo-confirm').hidden)return;
+    $('demo-app').replaceChildren(document.createElement(showcase.component));
+    $('demo-confirm').hidden=true;
+    $('demo-result').hidden=false;
+    $('demo-result').scrollIntoView({behavior:'smooth',block:'nearest'});
+    $('demo-app').focus({preventScroll:true});
+  });
   $('go-share').addEventListener('click',()=>{if(currentShowcase())resetDemo();navigate(5);});
   $('brand-home').addEventListener('click',()=>navigate(0));
   $('go-home').addEventListener('click',()=>navigate(0));
