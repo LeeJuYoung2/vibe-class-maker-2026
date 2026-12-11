@@ -198,6 +198,7 @@
     font-weight: 700;
   }
 </style>
+<script src="ball-art.js" data-game="art"></script>
 </head>
 <body>
 <div class="app">
@@ -574,6 +575,7 @@
   }
 
   function drawBall(x, y, r, stageIdx, alpha) {
+    if (window.BallArt && BallArt.draw(ctx, x, y, r, stageIdx, alpha, STAGES[stageIdx].name, STAGES[stageIdx].lines)) return;
     const s = STAGES[stageIdx];
     ctx.save();
     ctx.globalAlpha = alpha;

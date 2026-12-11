@@ -638,13 +638,29 @@ ${window.ANSWER_FORMAT_APP}`;
     }));
     $('[data-run]')?.addEventListener('click', () => { S.run = true; });
   }
+  /* 펼친 칸이 화면 위나 아래로 잘리면 칸 전체가 보이게 옮긴다. 화면보다 길면 칸 위쪽에 맞춘다 */
+  function revealBox(box) {
+    const r = box.getBoundingClientRect();
+    const gap = 24;
+    let dy = 0;
+    if (r.top < gap || r.height > innerHeight - gap * 2) dy = r.top - gap;
+    else if (r.bottom > innerHeight - gap) dy = r.bottom - (innerHeight - gap);
+    if (Math.abs(dy) > 1) scrollBy({top: dy, behavior: reduced.matches ? 'auto' : 'smooth'});
+  }
   function bindBubbles() {
     $$('[data-bubble]').forEach((box) => {
       const btn = $('.bubble-toggle', box);
+      const preview = box.closest('.ws-preview');
       btn.addEventListener('click', () => {
+        // 첫 화면 PC 폭에서는 펼친 프롬프트가 예시 상자 안을 덮으므로, 상자 높이를 그대로 붙잡아 둔다
+        if (preview) preview.style.minHeight = box.classList.contains('open') ? '' : `${preview.offsetHeight}px`;
         const open = box.classList.toggle('open');
         btn.setAttribute('aria-expanded', String(open));
         btn.firstChild.textContent = open ? btn.firstChild.textContent.replace('펼치기', '접기') : btn.firstChild.textContent.replace('접기', '펼치기');
+        if (open) requestAnimationFrame(() => revealBox(box));
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && box.classList.contains('open')) { btn.click(); btn.focus(); }
       });
     });
   }

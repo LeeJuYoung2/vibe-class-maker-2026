@@ -206,6 +206,7 @@
     margin-top: 12px;
   }
 </style>
+<script src="ball-art.js" data-game="science"></script>
 </head>
 <body>
 <div class="app">
@@ -554,6 +555,7 @@
   }
 
   function drawBall(px, py, radius, stageIdx, alpha) {
+    if (window.BallArt && BallArt.draw(ctx, px, py, radius, stageIdx, alpha, STAGES[stageIdx].name, STAGES[stageIdx].lines)) return;
     const s = STAGES[stageIdx];
     ctx.save();
     ctx.globalAlpha = alpha;

@@ -187,6 +187,7 @@
     color: #5b7288;
   }
 </style>
+<script src="ball-art.js" data-game="math"></script>
 </head>
 <body>
 <div class="app">
@@ -478,6 +479,7 @@
   }
 
   function drawBall(x, y, r, tier, alpha) {
+    if (window.BallArt && BallArt.draw(ctx, x, y, r, tier, alpha, TIERS[tier].name, TIERS[tier].lines)) return;
     const info = TIERS[tier];
     ctx.save();
     ctx.globalAlpha = alpha;

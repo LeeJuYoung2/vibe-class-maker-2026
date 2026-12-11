@@ -191,6 +191,7 @@
     color: #6b859e;
   }
 </style>
+<script src="ball-art.js" data-game="ethics"></script>
 </head>
 <body>
 <div class="app">
@@ -506,6 +507,7 @@
   }
 
   function drawBall(cx, cy, rPx, stageIdx, alpha) {
+    if (window.BallArt && BallArt.draw(ctx, cx, cy, rPx, stageIdx, alpha, STAGES[stageIdx].name, STAGES[stageIdx].lines)) return;
     const st = STAGES[stageIdx];
     ctx.save();
     ctx.globalAlpha = alpha;

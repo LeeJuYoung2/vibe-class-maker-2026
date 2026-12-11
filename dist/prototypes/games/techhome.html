@@ -189,6 +189,7 @@
     padding-bottom: 1px;
   }
 </style>
+<script src="ball-art.js" data-game="techhome"></script>
 </head>
 <body>
 <div class="app">
@@ -441,6 +442,7 @@
   }
 
   function drawBall(x, y, r, tier, alpha) {
+    if (window.BallArt && BallArt.draw(ctx, x, y, r, tier, alpha, STAGES[tier].name, STAGES[tier].lines)) return;
     const s = STAGES[tier];
     ctx.save();
     ctx.globalAlpha = alpha;

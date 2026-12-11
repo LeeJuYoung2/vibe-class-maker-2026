@@ -199,6 +199,7 @@
     color: #55728D;
   }
 </style>
+<script src="ball-art.js" data-game="korean"></script>
 </head>
 <body>
 <div class="app">
@@ -475,6 +476,7 @@
   }
 
   function drawBall(cx, cy, rPx, stageIdx, alpha) {
+    if (window.BallArt && BallArt.draw(ctx, cx, cy, rPx, stageIdx, alpha, STAGES[stageIdx].name, STAGES[stageIdx].lines)) return;
     const s = STAGES[stageIdx];
     ctx.save();
     ctx.globalAlpha = alpha;
