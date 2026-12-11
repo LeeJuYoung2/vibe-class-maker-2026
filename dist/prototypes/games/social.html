@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>개인에서 국제 사회까지</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #f4f8fc;
+    color: #102538;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 16px;
+    word-break: keep-all;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    height: 100dvh;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 8px 12px 10px;
+    gap: 6px;
+  }
+  .topbar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .title {
+    font-size: clamp(18px, 4.6vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .score-box {
+    background: #ffffff;
+    border: 2px solid #cbd9e6;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: clamp(16px, 4vw, 19px);
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .toast {
+    position: absolute;
+    left: 50%;
+    top: 56%;
+    transform: translate(-50%, -50%) scale(0.94);
+    max-width: min(86%, 340px);
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #102538;
+    border-radius: 16px;
+    padding: 12px 18px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(16, 37, 56, 0.14);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 5;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .toast-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 19px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .toast-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid #102538;
+    flex-shrink: 0;
+  }
+  .toast-desc {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(244, 248, 252, 0.72);
+    z-index: 10;
+    padding: 12px;
+  }
+  .overlay.show {
+    display: flex;
+  }
+  .card {
+    background: #ffffff;
+    border: 2px solid #102538;
+    border-radius: 20px;
+    padding: 22px 24px;
+    text-align: center;
+    width: min(92%, 320px);
+    box-shadow: 0 12px 30px rgba(16, 37, 56, 0.18);
+  }
+  .card-title {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .card-desc {
+    font-size: 16px;
+    line-height: 1.45;
+    margin-bottom: 12px;
+    color: #29455e;
+  }
+  .card-score {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 18px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 148px;
+    min-height: 48px;
+    padding: 10px 22px;
+    border: none;
+    border-radius: 12px;
+    background: #102538;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:focus-visible { outline: 3px solid #0284c7; outline-offset: 2px; }
+  .legend {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 6px;
+    padding: 6px 10px;
+    background: #ffffff;
+    border: 1.5px solid #d5e2ee;
+    border-radius: 14px;
+    flex-shrink: 0;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .step {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .step-dot {
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .arrow {
+    color: #5b7690;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <h1 class="title">개인에서 국제 사회까지</h1>
+    <div class="score-box" aria-live="polite">점수 <span id="score">0</span></div>
+  </header>
+  <main class="stage-wrap" id="stageWrap">
+    <canvas id="game" aria-label="개인에서 국제 사회까지 합치기 게임"></canvas>
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <div class="toast-head">
+        <span class="toast-dot" id="toastDot"></span>
+        <span id="toastName"></span>
+      </div>
+      <div class="toast-desc" id="toastDesc"></div>
+    </div>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true">
+      <div class="card">
+        <div class="card-title" id="endTitle"></div>
+        <div class="card-desc" id="endDesc"></div>
+        <div class="card-score">점수 <span id="endScore">0</span>점</div>
+        <button class="btn" id="restartBtn" type="button">다시 하기</button>
+      </div>
+    </div>
+  </main>
+  <footer class="legend" id="legend" aria-label="단계 순서"></footer>
+</div>
+<script>
+const STAGES = [
+  { name: "개인", lines: ["개인"], desc: "사회를 이루는 가장 작은 주체예요.", ratio: 0.096, fill: "#7dd3fc", stroke: "#0284c7" },
+  { name: "가족", lines: ["가족"], desc: "개인이 모여 이루는 첫 공동체예요.", ratio: 0.132, fill: "#fde047", stroke: "#ca8a04" },
+  { name: "지역 사회", lines: ["지역", "사회"], desc: "여러 가족이 모여 함께 살아가요.", ratio: 0.172, fill: "#6ee7b7", stroke: "#059669" },
+  { name: "국가", lines: ["국가"], desc: "지역 사회가 모여 하나의 나라를 이뤄요.", ratio: 0.220, fill: "#fda4af", stroke: "#e11d48" },
+  { name: "국제 사회", lines: ["국제", "사회"], desc: "여러 국가가 서로 교류하며 함께해요.", ratio: 0.275, fill: "#c4b5fd", stroke: "#7c3aed" }
+];
+
+const stageWrap = document.getElementById("stageWrap");
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const toastEl = document.getElementById("toast");
+const toastDot = document.getElementById("toastDot");
+const toastName = document.getElementById("toastName");
+const toastDesc = document.getElementById("toastDesc");
+const overlayEl = document.getElementById("overlay");
+const endTitle = document.getElementById("endTitle");
+const endDesc = document.getElementById("endDesc");
+const endScore = document.getElementById("endScore");
+const restartBtn = document.getElementById("restartBtn");
+const legendEl = document.getElementById("legend");
+
+let bin = { x: 10, y: 90, w: 300, h: 345 };
+let cssW = 320, cssH = 447;
+let balls = [];
+let score = 0;
+let nextStage = 0;
+let aimX = 160;
+let dragging = false;
+let cooldownUntil = 0;
+let overTime = 0;
+let gameOver = false;
+let toastTimer = null;
+let lastTime = performance.now();
+
+function buildLegend() {
+  legendEl.innerHTML = "";
+  STAGES.forEach((s, idx) => {
+    const item = document.createElement("span");
+    item.className = "step";
+    const dot = document.createElement("span");
+    const size = 10 + idx * 3;
+    dot.className = "step-dot";
+    dot.style.width = size + "px";
+    dot.style.height = size + "px";
+    dot.style.background = s.fill;
+    dot.style.border = "2px solid " + s.stroke;
+    item.appendChild(dot);
+    item.appendChild(document.createTextNode(s.name));
+    legendEl.appendChild(item);
+    if (idx < STAGES.length - 1) {
+      const ar = document.createElement("span");
+      ar.className = "arrow";
+      ar.textContent = "→";
+      legendEl.appendChild(ar);
+    }
+  });
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function pickNext() {
+  return Math.random() < 0.5 ? 0 : 1;
+}
+
+function resize() {
+  const rect = stageWrap.getBoundingClientRect();
+  if (rect.width < 20 || rect.height < 20) return;
+  const oldBin = { ...bin };
+  const padX = 12;
+  const padBottom = 10;
+  const binW = Math.max(160, Math.floor(Math.min(rect.width - padX * 2, (rect.height - padBottom) / 1.46, 440)));
+  const dropH = Math.round(binW * 0.30);
+  const binH = Math.round(binW * 1.15);
+  cssW = binW + padX * 2;
+  cssH = dropH + binH + padBottom;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.width = cssW + "px";
+  canvas.style.height = cssH + "px";
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  bin = { x: padX, y: dropH, w: binW, h: binH };
+
+  if (oldBin.w > 0) {
+    const sx = bin.w / oldBin.w;
+    const sy = bin.h / oldBin.h;
+    for (const b of balls) {
+      b.x = bin.x + (b.x - oldBin.x) * sx;
+      b.y = bin.y + (b.y - oldBin.y) * sy;
+      b.vx *= sx;
+      b.vy *= sy;
+      b.r = bin.w * STAGES[b.stage].ratio;
+    }
+    const r = bin.w * STAGES[nextStage].ratio;
+    aimX = clamp(bin.x + (aimX - oldBin.x) * sx, bin.x + r, bin.x + bin.w - r);
+  }
+}
+
+function showToast(stageIdx) {
+  const s = STAGES[stageIdx];
+  toastDot.style.background = s.fill;
+  toastDot.style.borderColor = s.stroke;
+  toastName.textContent = s.name;
+  toastDesc.textContent = s.desc;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+}
+
+function finishGame(won) {
+  gameOver = true;
+  dragging = false;
+  endTitle.textContent = won ? "완성!" : "다시 해 볼까요?";
+  endDesc.textContent = won ? "국제 사회: " + STAGES[4].desc : "공이 통 위 선을 넘어 잠시 머물렀어요.";
+  endScore.textContent = String(score);
+  overlayEl.classList.add("show");
+}
+
+function restart() {
+  balls = [];
+  score = 0;
+  scoreEl.textContent = "0";
+  nextStage = pickNext();
+  aimX = bin.x + bin.w / 2;
+  dragging = false;
+  cooldownUntil = 0;
+  overTime = 0;
+  gameOver = false;
+  clearTimeout(toastTimer);
+  toastEl.classList.remove("show");
+  overlayEl.classList.remove("show");
+}
+
+function updateAim(clientX) {
+  const rect = canvas.getBoundingClientRect();
+  const r = bin.w * STAGES[nextStage].ratio;
+  aimX = clamp(clientX - rect.left, bin.x + r, bin.x + bin.w - r);
+}
+
+function dropBall(now) {
+  if (gameOver || now < cooldownUntil) return;
+  const r = bin.w * STAGES[nextStage].ratio;
+  const x = clamp(aimX, bin.x + r, bin.x + bin.w - r);
+  const y = bin.y * 0.48;
+  balls.push({ x, y, vx: 0, vy: bin.h * 0.25, r, stage: nextStage, age: 0, pop: 1, dead: false });
+  cooldownUntil = now + 500;
+  nextStage = pickNext();
+  const nr = bin.w * STAGES[nextStage].ratio;
+  aimX = clamp(aimX, bin.x + nr, bin.x + bin.w - nr);
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (gameOver) return;
+  e.preventDefault();
+  dragging = true;
+  canvas.setPointerCapture(e.pointerId);
+  updateAim(e.clientX);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (gameOver) return;
+  if (dragging || e.pointerType === "mouse") updateAim(e.clientX);
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (!dragging) return;
+  dragging = false;
+  updateAim(e.clientX);
+  dropBall(performance.now());
+});
+canvas.addEventListener("pointercancel", () => { dragging = false; });
+restartBtn.addEventListener("click", restart);
+
+function stepPhysics(dt) {
+  if (gameOver) return;
+  const subSteps = 2;
+  const subDt = dt / subSteps;
+  const gravity = bin.h * 3.0;
+
+  for (let s = 0; s < subSteps; s++) {
+    for (const b of balls) {
+      b.age += subDt;
+      if (b.pop < 1) b.pop = Math.min(1, b.pop + subDt * 6);
+      b.vy += gravity * subDt;
+      b.vx *= 0.996;
+      b.vy *= 0.996;
+      b.x += b.vx * subDt;
+      b.y += b.vy * subDt;
+    }
+
+    const created = [];
+    let won = false;
+    for (let i = 0; i < balls.length; i++) {
+      const a = balls[i];
+      if (a.dead || a.stage >= STAGES.length - 1) continue;
+      for (let j = i + 1; j < balls.length; j++) {
+        const b = balls[j];
+        if (b.dead || a.stage !== b.stage) continue;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        if (dist <= a.r + b.r + 2) {
+          a.dead = true;
+          b.dead = true;
+          const ns = a.stage + 1;
+          const nr = bin.w * STAGES[ns].ratio;
+          const mx = clamp((a.x + b.x) / 2, bin.x + nr, bin.x + bin.w - nr);
+          const my = Math.min((a.y + b.y) / 2, bin.y + bin.h - nr);
+          created.push({
+            x: mx, y: my,
+            vx: (a.vx + b.vx) * 0.25,
+            vy: Math.min((a.vy + b.vy) * 0.25, -bin.h * 0.1),
+            r: nr, stage: ns, age: 0.6, pop: 0.72, dead: false
+          });
+          score += ns + 1;
+          scoreEl.textContent = String(score);
+          showToast(ns);
+          if (ns === STAGES.length - 1) won = true;
+          break;
+        }
+      }
+    }
+    if (created.length) {
+      balls = balls.filter((b) => !b.dead).concat(created);
+    }
+
+    for (let iter = 0; iter < 5; iter++) {
+      for (let i = 0; i < balls.length; i++) {
+        for (let j = i + 1; j < balls.length; j++) {
+          const a = balls[i], b = balls[j];
+          let dx = b.x - a.x, dy = b.y - a.y;
+          const minD = a.r + b.r;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < minD * minD) {
+            let dist = Math.sqrt(distSq);
+            if (dist < 0.001) { dx = 1; dy = 0; dist = 1; }
+            const nx = dx / dist, ny = dy / dist;
+            const invA = 1 / (a.r * a.r), invB = 1 / (b.r * b.r);
+            const invSum = invA + invB;
+            const push = (minD - dist) * 0.85;
+            a.x -= nx * push * (invA / invSum);
+            a.y -= ny * push * (invA / invSum);
+            b.x += nx * push * (invB / invSum);
+            b.y += ny * push * (invB / invSum);
+            if (iter === 0) {
+              const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+              const vn = rvx * nx + rvy * ny;
+              if (vn < 0) {
+                const imp = -1.15 * vn / invSum;
+                a.vx -= imp * invA * nx; a.vy -= imp * invA * ny;
+                b.vx += imp * invB * nx; b.vy += imp * invB * ny;
+                const tx = -ny, ty = nx;
+                const fric = -(rvx * tx + rvy * ty) * 0.08 / invSum;
+                a.vx -= fric * invA * tx; a.vy -= fric * invA * ty;
+                b.vx += fric * invB * tx; b.vy += fric * invB * ty;
+              }
+            }
+          }
+        }
+      }
+      for (const b of balls) {
+        if (b.x - b.r < bin.x) { b.x = bin.x + b.r; if (b.vx < 0) b.vx *= -0.2; }
+        if (b.x + b.r > bin.x + bin.w) { b.x = bin.x + bin.w - b.r; if (b.vx > 0) b.vx *= -0.2; }
+        if (b.y + b.r > bin.y + bin.h) { b.y = bin.y + bin.h - b.r; if (b.vy > 0) b.vy *= -0.2; b.vx *= 0.92; }
+      }
+    }
+
+    if (won) {
+      finishGame(true);
+      return;
+    }
+  }
+
+  const overflowing = balls.some((b) => b.age >= 0.6 && b.y - b.r < bin.y);
+  if (overflowing) {
+    overTime += dt;
+    if (overTime >= 2) finishGame(false);
+  } else {
+    overTime = 0;
+  }
+}
+
+function drawBall(x, y, r, stageIdx, alpha) {
+  const s = STAGES[stageIdx];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = s.fill;
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, r * 0.06);
+  ctx.strokeStyle = s.stroke;
+  ctx.stroke();
+
+  const lines = s.lines;
+  let fs = Math.min(28, r * (lines.length === 1 ? 0.54 : 0.41));
+  const maxW = r * (lines.length === 1 ? 1.62 : 1.46);
+  ctx.font = "800 " + fs + "px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  let widest = 0;
+  for (const line of lines) widest = Math.max(widest, ctx.measureText(line).width);
+  if (widest > maxW) {
+    fs *= maxW / widest;
+    ctx.font = "800 " + fs + "px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  }
+  ctx.fillStyle = "#102538";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const lineH = fs * 1.15;
+  const startY = y - ((lines.length - 1) * lineH) / 2;
+  lines.forEach((line, idx) => ctx.fillText(line, x, startY + idx * lineH));
+  ctx.restore();
+}
+
+function render(now) {
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(bin.x, bin.y, bin.w, bin.h, [0, 0, 18, 18]);
+  ctx.fill();
+
+  const ready = now >= cooldownUntil;
+  const nextR = bin.w * STAGES[nextStage].ratio;
+  const clampedAim = clamp(aimX, bin.x + nextR, bin.x + bin.w - nextR);
+  if (!gameOver) {
+    if (ready) {
+      ctx.save();
+      ctx.setLineDash([5, 6]);
+      ctx.strokeStyle = "rgba(16, 37, 56, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(clampedAim, bin.y * 0.48 + nextR);
+      ctx.lineTo(clampedAim, bin.y + bin.h - 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawBall(clampedAim, bin.y * 0.48, nextR, nextStage, ready ? 1 : 0.42);
+  }
+
+  for (const b of balls) {
+    drawBall(b.x, b.y, b.r * b.pop, b.stage, 1);
+  }
+
+  ctx.save();
+  ctx.setLineDash([7, 6]);
+  ctx.lineWidth = overTime > 0 ? 3 : 2;
+  ctx.strokeStyle = overTime > 0 ? "#e11d48" : "#9bb4ca";
+  ctx.beginPath();
+  ctx.moveTo(bin.x + 2, bin.y);
+  ctx.lineTo(bin.x + bin.w - 2, bin.y);
+  ctx.stroke();
+  if (overTime > 0) {
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#e11d48";
+    ctx.fillRect(bin.x, bin.y - 4, bin.w * Math.min(1, overTime / 2), 4);
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = "#7a9ab8";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(bin.x, bin.y);
+  ctx.lineTo(bin.x, bin.y + bin.h - 18);
+  ctx.quadraticCurveTo(bin.x, bin.y + bin.h, bin.x + 18, bin.y + bin.h);
+  ctx.lineTo(bin.x + bin.w - 18, bin.y + bin.h);
+  ctx.quadraticCurveTo(bin.x + bin.w, bin.y + bin.h, bin.x + bin.w, bin.y + bin.h - 18);
+  ctx.lineTo(bin.x + bin.w, bin.y);
+  ctx.stroke();
+}
+
+function loop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.033);
+  lastTime = now;
+  stepPhysics(dt);
+  render(now);
+  requestAnimationFrame(loop);
+}
+
+buildLegend();
+resize();
+restart();
+if (window.ResizeObserver) {
+  new ResizeObserver(resize).observe(stageWrap);
+}
+window.addEventListener("resize", resize);
+requestAnimationFrame((t) => { lastTime = t; loop(t); });
+</script>
+</body>
+</html>

@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>점에서 작품까지</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #f5f8fc;
+    color: #102538;
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    word-break: keep-all;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .app {
+    width: 100%;
+    max-width: 540px;
+    height: 100%;
+    margin: 0 auto;
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 4px;
+  }
+  h1 {
+    font-size: clamp(19px, 4.8vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #102538;
+  }
+  .score-box {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    background: #ffffff;
+    border: 1.5px solid #d5e1ee;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #102538;
+    white-space: nowrap;
+  }
+  .score-val {
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    color: #2563c9;
+  }
+  .board-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .toast {
+    position: absolute;
+    left: 50%;
+    top: 56%;
+    transform: translate(-50%, -50%) scale(0.95);
+    width: min(290px, calc(100% - 32px));
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #c7d7e8;
+    border-radius: 16px;
+    padding: 12px 16px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(16, 37, 56, 0.14);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 5;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .toast-name {
+    display: inline-block;
+    font-size: 18px;
+    font-weight: 800;
+    padding: 2px 12px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .toast-desc {
+    font-size: 16px;
+    font-weight: 600;
+    color: #102538;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(245, 248, 252, 0.84);
+    backdrop-filter: blur(3px);
+    z-index: 10;
+    padding: 16px;
+  }
+  .overlay.show {
+    display: flex;
+  }
+  .card {
+    width: min(320px, 100%);
+    background: #ffffff;
+    border: 2px solid #cddceb;
+    border-radius: 20px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(16, 37, 56, 0.14);
+  }
+  .card h2 {
+    font-size: 26px;
+    font-weight: 800;
+    color: #102538;
+    margin-bottom: 8px;
+  }
+  .card p {
+    font-size: 16px;
+    color: #2c465e;
+    margin-bottom: 14px;
+  }
+  .card-score {
+    font-size: 18px;
+    font-weight: 800;
+    color: #2563c9;
+    margin-bottom: 18px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 140px;
+    min-height: 48px;
+    padding: 0 24px;
+    border: none;
+    border-radius: 12px;
+    background: #102538;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .legend {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 5px;
+    background: #ffffff;
+    border: 1.5px solid #d5e1ee;
+    border-radius: 14px;
+    padding: 8px 10px;
+  }
+  .step {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #102538;
+    white-space: nowrap;
+  }
+  .dot {
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+  .arrow {
+    font-size: 16px;
+    color: #7c93aa;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>점에서 작품까지</h1>
+    <div class="score-box" aria-live="polite">
+      <span>점수</span>
+      <span class="score-val" id="scoreVal">0</span>
+    </div>
+  </header>
+
+  <main class="board-wrap" id="boardWrap">
+    <canvas id="game" aria-label="점에서 작품까지 합치기 게임"></canvas>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <div class="toast-name" id="toastName"></div>
+      <div class="toast-desc" id="toastDesc"></div>
+    </div>
+
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true">
+      <div class="card">
+        <h2 id="endTitle">완성!</h2>
+        <p id="endDesc"></p>
+        <div class="card-score" id="endScore"></div>
+        <button type="button" class="btn" id="restartBtn">다시 하기</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="legend" id="legend" aria-label="단계 순서"></footer>
+</div>
+
+<script>
+(() => {
+  const STAGES = [
+    { name: '점', ratio: 0.078, color: '#e55950', text: '#ffffff', desc: '조형의 가장 작은 시작이에요.' },
+    { name: '선', ratio: 0.102, color: '#f3a428', text: '#102538', desc: '점이 움직이거나 이어지면 선이 돼요.' },
+    { name: '면', ratio: 0.132, color: '#2da874', text: '#ffffff', desc: '선이 움직이거나 선으로 둘러싸면 면이 돼요.' },
+    { name: '형', ratio: 0.168, color: '#3378e6', text: '#ffffff', desc: '면이 모여 윤곽을 이루면 형이 돼요.' },
+    { name: '작품', ratio: 0.214, color: '#784be0', text: '#ffffff', desc: '여러 형이 어우러져 하나의 작품이 돼요.' }
+  ];
+
+  const FONT = 'system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  const DROP_COOLDOWN = 500;
+  const OVER_LIMIT = 2.0;
+  const DROP_RATIO = 0.25;
+  const BOX_ASPECT = 1.18;
+  const PAD = 10;
+
+  const boardWrap = document.getElementById('boardWrap');
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('scoreVal');
+  const toastEl = document.getElementById('toast');
+  const toastNameEl = document.getElementById('toastName');
+  const toastDescEl = document.getElementById('toastDesc');
+  const overlayEl = document.getElementById('overlay');
+  const endTitleEl = document.getElementById('endTitle');
+  const endDescEl = document.getElementById('endDesc');
+  const endScoreEl = document.getElementById('endScore');
+  const restartBtn = document.getElementById('restartBtn');
+  const legendEl = document.getElementById('legend');
+
+  STAGES.forEach((s, i) => {
+    if (i > 0) {
+      const ar = document.createElement('span');
+      ar.className = 'arrow';
+      ar.textContent = '→';
+      legendEl.appendChild(ar);
+    }
+    const item = document.createElement('span');
+    item.className = 'step';
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    const sz = 10 + i * 2;
+    dot.style.width = sz + 'px';
+    dot.style.height = sz + 'px';
+    dot.style.background = s.color;
+    item.appendChild(dot);
+    item.appendChild(document.createTextNode(s.name));
+    legendEl.appendChild(item);
+  });
+
+  let cw = 320, ch = 440;
+  let boxW = 300, boxH = 354, boxLeft = 10, boxRight = 310, boxTop = 85, boxBottom = 439, dropY = 44;
+  let balls = [];
+  let score = 0;
+  let nextStage = 0;
+  let aimX = 160;
+  let lastDropAt = -1000;
+  let overTimer = 0;
+  let state = 'playing';
+  let activePointerId = null;
+  let toastTimer = null;
+  let lastTime = 0;
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const randomStart = () => (Math.random() < 0.5 ? 0 : 1);
+  const canDrop = (now) => state === 'playing' && (now - lastDropAt) >= DROP_COOLDOWN;
+
+  function resize() {
+    const availW = boardWrap.clientWidth;
+    const availH = boardWrap.clientHeight;
+    if (availW <= 0 || availH <= 0) return;
+
+    const oldW = boxW, oldLeft = boxLeft, oldBottom = boxBottom;
+    const hadLayout = canvas.width > 0;
+
+    const maxByW = availW - PAD * 2;
+    const maxByH = (availH - PAD * 2) / (DROP_RATIO + BOX_ASPECT);
+    const newBoxW = Math.floor(clamp(Math.min(maxByW, maxByH), 170, 440));
+    const dropH = Math.round(newBoxW * DROP_RATIO);
+    const newBoxH = Math.round(newBoxW * BOX_ASPECT);
+
+    cw = newBoxW + PAD * 2;
+    ch = dropH + newBoxH + PAD * 2;
+    boxW = newBoxW;
+    boxH = newBoxH;
+    boxLeft = PAD;
+    boxRight = PAD + boxW;
+    boxTop = PAD + dropH;
+    boxBottom = boxTop + boxH;
+    dropY = PAD + dropH * 0.5;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    canvas.style.width = cw + 'px';
+    canvas.style.height = ch + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const canvasTopOffset = (availH - ch) * 0.5;
+    toastEl.style.top = (canvasTopOffset + boxTop + boxH * 0.5) + 'px';
+
+    if (hadLayout && oldW > 0) {
+      const scale = boxW / oldW;
+      for (const b of balls) {
+        b.x = boxLeft + (b.x - oldLeft) * scale;
+        b.y = boxBottom - (oldBottom - b.y) * scale;
+        b.vx *= scale;
+        b.vy *= scale;
+        b.r = boxW * STAGES[b.stage].ratio;
+      }
+      aimX = boxLeft + (aimX - oldLeft) * scale;
+    } else {
+      aimX = boxLeft + boxW * 0.5;
+    }
+    clampAim();
+  }
+
+  function clampAim() {
+    const r = boxW * STAGES[nextStage].ratio;
+    aimX = clamp(aimX, boxLeft + r + 1, boxRight - r - 1);
+  }
+
+  function showToast(stage) {
+    toastNameEl.textContent = stage.name;
+    toastNameEl.style.background = stage.color;
+    toastNameEl.style.color = stage.text;
+    toastDescEl.textContent = stage.desc;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+  }
+
+  function endGame(won) {
+    state = won ? 'won' : 'over';
+    activePointerId = null;
+    endTitleEl.textContent = won ? '완성!' : '다시 해 볼까요?';
+    endDescEl.textContent = won
+      ? STAGES[STAGES.length - 1].desc
+      : '공이 통 위 선을 넘은 채 멈췄어요.';
+    endScoreEl.textContent = `점수 ${score}점`;
+    overlayEl.classList.add('show');
+  }
+
+  function resetGame() {
+    balls = [];
+    score = 0;
+    scoreEl.textContent = '0';
+    overTimer = 0;
+    lastDropAt = -1000;
+    nextStage = randomStart();
+    aimX = boxLeft + boxW * 0.5;
+    clampAim();
+    state = 'playing';
+    activePointerId = null;
+    clearTimeout(toastTimer);
+    toastEl.classList.remove('show');
+    overlayEl.classList.remove('show');
+  }
+
+  function dropBall(now) {
+    if (!canDrop(now)) return;
+    clampAim();
+    const r = boxW * STAGES[nextStage].ratio;
+    balls.push({ x: aimX, y: dropY, vx: 0, vy: 0, stage: nextStage, r, age: 0 });
+    lastDropAt = now;
+    nextStage = randomStart();
+    clampAim();
+  }
+
+  function updateAimFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    aimX = e.clientX - rect.left;
+    clampAim();
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing') return;
+    e.preventDefault();
+    activePointerId = e.pointerId;
+    canvas.setPointerCapture(e.pointerId);
+    updateAimFromEvent(e);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (state !== 'playing') return;
+    if (activePointerId === e.pointerId || e.pointerType === 'mouse') {
+      updateAimFromEvent(e);
+    }
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (activePointerId !== e.pointerId) return;
+    activePointerId = null;
+    updateAimFromEvent(e);
+    dropBall(performance.now());
+  });
+
+  canvas.addEventListener('pointercancel', (e) => {
+    if (activePointerId === e.pointerId) activePointerId = null;
+  });
+
+  restartBtn.addEventListener('click', resetGame);
+
+  function stepPhysics(dt) {
+    const subSteps = 4;
+    const subDt = dt / subSteps;
+    const gravity = boxW * 3.4;
+
+    for (const b of balls) b.age += dt;
+
+    for (let s = 0; s < subSteps; s++) {
+      // 1. Merge check BEFORE push-out (center distance <= r1 + r2 + 2px)
+      const removed = new Set();
+      const spawned = [];
+      let wonNow = false;
+
+      for (let i = 0; i < balls.length; i++) {
+        if (removed.has(i)) continue;
+        const a = balls[i];
+        if (a.stage >= STAGES.length - 1) continue;
+        for (let j = i + 1; j < balls.length; j++) {
+          if (removed.has(j)) continue;
+          const b = balls[j];
+          if (a.stage !== b.stage) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const touchDist = a.r + b.r + 2;
+          if (dx * dx + dy * dy <= touchDist * touchDist) {
+            removed.add(i);
+            removed.add(j);
+            const ns = a.stage + 1;
+            const nr = boxW * STAGES[ns].ratio;
+            const nx = clamp((a.x + b.x) * 0.5, boxLeft + nr, boxRight - nr);
+            const ny = Math.min((a.y + b.y) * 0.5, boxBottom - nr);
+            spawned.push({
+              x: nx,
+              y: ny,
+              vx: (a.vx + b.vx) * 0.25,
+              vy: Math.min(0, (a.vy + b.vy) * 0.25),
+              stage: ns,
+              r: nr,
+              age: 0.35
+            });
+            score += ns + 1;
+            scoreEl.textContent = String(score);
+            showToast(STAGES[ns]);
+            if (ns === STAGES.length - 1) wonNow = true;
+            break;
+          }
+        }
+      }
+
+      if (removed.size > 0) {
+        balls = balls.filter((_, idx) => !removed.has(idx)).concat(spawned);
+      }
+      if (wonNow) {
+        endGame(true);
+        return;
+      }
+
+      // 2. Gravity & integration
+      for (const b of balls) {
+        b.vy += gravity * subDt;
+        b.vx *= 0.996;
+        b.x += b.vx * subDt;
+        b.y += b.vy * subDt;
+      }
+
+      // 3. Push-out overlap resolution
+      for (let iter = 0; iter < 2; iter++) {
+        for (let i = 0; i < balls.length; i++) {
+          const a = balls[i];
+          for (let j = i + 1; j < balls.length; j++) {
+            const b = balls[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const minD = a.r + b.r;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < minD * minD) {
+              const dist = Math.sqrt(distSq);
+              const nx = dist > 0.0001 ? dx / dist : 0;
+              const ny = dist > 0.0001 ? dy / dist : -1;
+              const overlap = minD - dist;
+              const mA = a.r * a.r;
+              const mB = b.r * b.r;
+              const inv = 1 / (mA + mB);
+              const wA = mB * inv;
+              const wB = mA * inv;
+
+              a.x -= nx * overlap * wA;
+              a.y -= ny * overlap * wA;
+              b.x += nx * overlap * wB;
+              b.y += ny * overlap * wB;
+
+              const rvx = b.vx - a.vx;
+              const rvy = b.vy - a.vy;
+              const vn = rvx * nx + rvy * ny;
+              if (vn < 0) {
+                const imp = -1.12 * vn;
+                a.vx -= imp * nx * wA;
+                a.vy -= imp * ny * wA;
+                b.vx += imp * nx * wB;
+                b.vy += imp * ny * wB;
+
+                const tx = -ny, ty = nx;
+                const fric = (rvx * tx + rvy * ty) * 0.08;
+                a.vx += fric * tx * wA;
+                a.vy += fric * ty * wA;
+                b.vx -= fric * tx * wB;
+                b.vy -= fric * ty * wB;
+              }
+            }
+          }
+        }
+
+        // 4. Walls & floor
+        for (const b of balls) {
+          if (b.x - b.r < boxLeft) {
+            b.x = boxLeft + b.r;
+            if (b.vx < 0) b.vx = -b.vx * 0.18;
+          } else if (b.x + b.r > boxRight) {
+            b.x = boxRight - b.r;
+            if (b.vx > 0) b.vx = -b.vx * 0.18;
+          }
+          if (b.y + b.r > boxBottom) {
+            b.y = boxBottom - b.r;
+            if (b.vy > 0) b.vy = -b.vy * 0.14;
+            b.vx *= 0.94;
+          }
+        }
+      }
+    }
+
+    const isOver = balls.some((b) => b.age > 0.65 && (b.y - b.r) < boxTop);
+    if (isOver) {
+      overTimer += dt;
+      if (overTimer >= OVER_LIMIT) endGame(false);
+    } else {
+      overTimer = 0;
+    }
+  }
+
+  function drawBall(x, y, r, stageIdx, alpha) {
+    const s = STAGES[stageIdx];
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = s.color;
+    ctx.fill();
+
+    let fs = Math.floor(r * (s.name.length > 1 ? 0.62 : 0.88));
+    ctx.font = `700 ${fs}px ${FONT}`;
+    const maxW = r * 1.62;
+    const measured = ctx.measureText(s.name).width;
+    if (measured > maxW && measured > 0) {
+      fs = Math.max(12, Math.floor(fs * (maxW / measured)));
+      ctx.font = `700 ${fs}px ${FONT}`;
+    }
+    ctx.fillStyle = s.text;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s.name, x, y + fs * 0.04);
+    ctx.restore();
+  }
+
+  function draw(now) {
+    ctx.clearRect(0, 0, cw, ch);
+
+    // Container interior
+    const corner = 16;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(boxLeft, boxTop);
+    ctx.lineTo(boxLeft, boxBottom - corner);
+    ctx.quadraticCurveTo(boxLeft, boxBottom, boxLeft + corner, boxBottom);
+    ctx.lineTo(boxRight - corner, boxBottom);
+    ctx.quadraticCurveTo(boxRight, boxBottom, boxRight, boxBottom - corner);
+    ctx.lineTo(boxRight, boxTop);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+
+    // Top limit line
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([7, 6]);
+    ctx.moveTo(boxLeft + 2, boxTop);
+    ctx.lineTo(boxRight - 2, boxTop);
+    ctx.lineWidth = overTimer > 0 ? 3 : 2;
+    ctx.strokeStyle = overTimer > 0 ? '#dc4c4c' : '#a7bdd2';
+    ctx.stroke();
+    ctx.restore();
+
+    // Guide line & next ball above container
+    if (state === 'playing') {
+      const ready = canDrop(now);
+      const r = boxW * STAGES[nextStage].ratio;
+      if (ready) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([4, 5]);
+        ctx.moveTo(aimX, dropY + r + 2);
+        ctx.lineTo(aimX, boxBottom - 4);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(16, 37, 56, 0.16)';
+        ctx.stroke();
+        ctx.restore();
+      }
+      drawBall(aimX, dropY, r, nextStage, ready ? 1 : 0.35);
+    }
+
+    // Active balls
+    for (const b of balls) {
+      drawBall(b.x, b.y, b.r, b.stage, 1);
+    }
+
+    // Container U-frame border on top
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(boxLeft, boxTop - 4);
+    ctx.lineTo(boxLeft, boxBottom - corner);
+    ctx.quadraticCurveTo(boxLeft, boxBottom, boxLeft + corner, boxBottom);
+    ctx.lineTo(boxRight - corner, boxBottom);
+    ctx.quadraticCurveTo(boxRight, boxBottom, boxRight, boxBottom - corner);
+    ctx.lineTo(boxRight, boxTop - 4);
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#b9cce0';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min((now - lastTime) / 1000, 0.033);
+    lastTime = now;
+    if (state === 'playing') stepPhysics(dt);
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+
+  nextStage = randomStart();
+  resize();
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resize).observe(boardWrap);
+  }
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

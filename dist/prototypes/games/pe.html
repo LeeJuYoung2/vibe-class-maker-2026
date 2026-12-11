@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>움직임에서 경기까지</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: #f4f8fb;
+    color: #102538;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 16px;
+    word-break: keep-all;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .app {
+    height: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+  h1 {
+    font-size: clamp(18px, 4.8vw, 22px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .score-box {
+    flex: 0 0 auto;
+    background: #e1eef9;
+    border: 1px solid #c3dbee;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .toast {
+    position: absolute;
+    left: 50%;
+    top: 56%;
+    transform: translate(-50%, -50%) scale(0.95);
+    width: min(86%, 320px);
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #7ea3c4;
+    border-radius: 16px;
+    padding: 12px 16px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(16, 37, 56, 0.14);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 5;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .toast-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .toast-desc {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(244, 248, 251, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    width: min(100%, 320px);
+    background: #ffffff;
+    border: 2px solid #c3dbee;
+    border-radius: 20px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(16, 37, 56, 0.12);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .card h2 {
+    font-size: 26px;
+    font-weight: 800;
+  }
+  .card p {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .final-score {
+    font-size: 20px;
+    font-weight: 800;
+    background: #eaf3fb;
+    border-radius: 12px;
+    padding: 8px 18px;
+  }
+  .btn {
+    min-height: 48px;
+    min-width: 148px;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 12px;
+    background: #102538;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(0.97); }
+  .legend {
+    flex: 0 0 auto;
+    background: #ffffff;
+    border: 1px solid #d5e5f2;
+    border-radius: 14px;
+    padding: 8px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 6px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .step {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .dot {
+    display: inline-block;
+    border-radius: 50%;
+    border: 2px solid;
+    flex: 0 0 auto;
+  }
+  .arrow {
+    color: #56738c;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>움직임에서 경기까지</h1>
+    <div class="score-box">점수 <span id="score">0</span></div>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="game" aria-label="움직임에서 경기까지 게임 화면"></canvas>
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <div class="toast-title" id="toastTitle"></div>
+      <div class="toast-desc" id="toastDesc"></div>
+    </div>
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <h2 id="endTitle"></h2>
+        <p id="endDesc"></p>
+        <div class="final-score" id="endScore"></div>
+        <button type="button" class="btn" id="restartBtn">다시 하기</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="legend" id="legend" aria-label="단계 순서"></footer>
+</div>
+
+<script>
+(() => {
+  const STAGES = [
+    { name: '기본 움직임', lines: ['기본', '움직임'], r: 0.118, fill: '#7dd3fc', stroke: '#0284c7', desc: '몸을 움직이는 바탕 동작이에요.' },
+    { name: '기술', lines: ['기술'], r: 0.158, fill: '#6ee7b7', stroke: '#059669', desc: '기본 움직임을 다듬어 기술로 만들어요.' },
+    { name: '전술', lines: ['전술'], r: 0.206, fill: '#fde047', stroke: '#ca8a04', desc: '기술을 상황에 맞게 엮어 전술을 짜요.' },
+    { name: '경기', lines: ['경기'], r: 0.262, fill: '#fda4af', stroke: '#e11d48', desc: '전술을 바탕으로 실제 경기를 펼쳐요.' }
+  ];
+
+  const TOP_PAD = 0.37;
+  const BIN_H = 1.08;
+  const GRAVITY = 4.4;
+  const COOLDOWN_SEC = 0.5;
+  const OVER_LIMIT = 2.0;
+  const TOAST_SEC = 2.0;
+  const PAD_X = 8;
+
+  const stageEl = document.getElementById('stage');
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const toastEl = document.getElementById('toast');
+  const toastTitle = document.getElementById('toastTitle');
+  const toastDesc = document.getElementById('toastDesc');
+  const overlayEl = document.getElementById('overlay');
+  const endTitle = document.getElementById('endTitle');
+  const endDesc = document.getElementById('endDesc');
+  const endScore = document.getElementById('endScore');
+  const restartBtn = document.getElementById('restartBtn');
+  const legendEl = document.getElementById('legend');
+
+  STAGES.forEach((s, i) => {
+    const size = 12 + i * 3;
+    const item = document.createElement('span');
+    item.className = 'step';
+    item.innerHTML = `<span class="dot" style="width:${size}px;height:${size}px;background:${s.fill};border-color:${s.stroke}"></span>${s.name}`;
+    legendEl.appendChild(item);
+    if (i < STAGES.length - 1) {
+      const ar = document.createElement('span');
+      ar.className = 'arrow';
+      ar.textContent = '→';
+      legendEl.appendChild(ar);
+    }
+  });
+
+  let binW = 300;
+  let binTop = 110;
+  let binPxH = 324;
+  let balls = [];
+  let score = 0;
+  let nextLevel = 0;
+  let aimX = 0.5;
+  let cooldown = 0;
+  let overTime = 0;
+  let toastTimer = 0;
+  let ended = false;
+  let dragging = false;
+  let lastTs = 0;
+
+  function randomNext() {
+    return Math.random() < 0.5 ? 0 : 1;
+  }
+
+  function clampAim(x, level) {
+    const r = STAGES[level].r;
+    return Math.max(r, Math.min(1 - r, x));
+  }
+
+  function resize() {
+    const aw = Math.max(180, stageEl.clientWidth);
+    const ah = Math.max(220, stageEl.clientHeight);
+    const ratio = TOP_PAD + BIN_H;
+    binW = Math.max(150, Math.floor(Math.min(aw - PAD_X * 2, (ah - 14) / ratio)));
+    binTop = Math.round(binW * TOP_PAD);
+    binPxH = Math.round(binW * BIN_H);
+    const cw = binW + PAD_X * 2;
+    const ch = binTop + binPxH + 10;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.style.width = cw + 'px';
+    canvas.style.height = ch + 'px';
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function showToast(level) {
+    const s = STAGES[level];
+    toastTitle.textContent = s.name;
+    toastDesc.textContent = s.desc;
+    toastEl.style.borderColor = s.stroke;
+    toastEl.classList.add('show');
+    toastTimer = TOAST_SEC;
+  }
+
+  function endGame(won) {
+    ended = true;
+    dragging = false;
+    toastTimer = 0;
+    toastEl.classList.remove('show');
+    endTitle.textContent = won ? '완성!' : '다시 해 볼까요?';
+    endDesc.textContent = won
+      ? `${STAGES[3].name} — ${STAGES[3].desc}`
+      : '공이 통 위 선을 넘은 채 2초 머물렀어요.';
+    endScore.textContent = `점수 ${score}점`;
+    overlayEl.classList.add('show');
+  }
+
+  function resetGame() {
+    balls = [];
+    score = 0;
+    scoreEl.textContent = '0';
+    nextLevel = randomNext();
+    aimX = 0.5;
+    cooldown = 0;
+    overTime = 0;
+    toastTimer = 0;
+    ended = false;
+    dragging = false;
+    toastEl.classList.remove('show');
+    overlayEl.classList.remove('show');
+  }
+
+  function dropBall() {
+    if (ended || cooldown > 0) return;
+    const r = STAGES[nextLevel].r;
+    const x = clampAim(aimX, nextLevel);
+    balls.push({ level: nextLevel, r, x, y: -r - 0.03, vx: 0, vy: 0.2, age: 0 });
+    cooldown = COOLDOWN_SEC;
+    nextLevel = randomNext();
+    aimX = clampAim(aimX, nextLevel);
+  }
+
+  function updateAimFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left - PAD_X) / binW;
+    aimX = clampAim(nx, nextLevel);
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (ended) return;
+    dragging = true;
+    updateAimFromEvent(e);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (ended) return;
+    updateAimFromEvent(e);
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!dragging) return;
+    dragging = false;
+    updateAimFromEvent(e);
+    dropBall();
+  });
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
+  restartBtn.addEventListener('click', resetGame);
+
+  function stepPhysics(dt) {
+    if (ended) return;
+    if (cooldown > 0) cooldown = Math.max(0, cooldown - dt);
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) {
+        toastTimer = 0;
+        toastEl.classList.remove('show');
+      }
+    }
+
+    const substeps = 4;
+    const sdt = dt / substeps;
+    const eps = 2 / binW;
+
+    for (let s = 0; s < substeps; s++) {
+      for (const b of balls) {
+        b.vy += GRAVITY * sdt;
+        b.x += b.vx * sdt;
+        b.y += b.vy * sdt;
+        b.age += sdt;
+      }
+
+      // 닿음 검사 및 합치기(밀어내기보다 먼저)
+      const used = new Set();
+      const created = [];
+      for (let i = 0; i < balls.length; i++) {
+        if (used.has(i)) continue;
+        const a = balls[i];
+        if (a.level >= STAGES.length - 1) continue;
+        for (let j = i + 1; j < balls.length; j++) {
+          if (used.has(j)) continue;
+          const b = balls[j];
+          if (a.level !== b.level) continue;
+          const dist = Math.hypot(b.x - a.x, b.y - a.y);
+          if (dist <= a.r + b.r + eps) {
+            used.add(i);
+            used.add(j);
+            const nl = a.level + 1;
+            const nr = STAGES[nl].r;
+            created.push({
+              level: nl,
+              r: nr,
+              x: Math.max(nr, Math.min(1 - nr, (a.x + b.x) * 0.5)),
+              y: Math.min(BIN_H - nr, (a.y + b.y) * 0.5),
+              vx: (a.vx + b.vx) * 0.4,
+              vy: Math.min(0, (a.vy + b.vy) * 0.4) - 0.14,
+              age: 0.5
+            });
+            break;
+          }
+        }
+      }
+
+      if (created.length > 0) {
+        balls = balls.filter((_, idx) => !used.has(idx));
+        let won = false;
+        for (const nb of created) {
+          balls.push(nb);
+          score += nb.level + 1;
+          scoreEl.textContent = String(score);
+          showToast(nb.level);
+          if (nb.level === STAGES.length - 1) won = true;
+        }
+        if (won) {
+          endGame(true);
+          return;
+        }
+      }
+
+      // 겹침 밀어내기 및 벽·바닥 충돌
+      for (let iter = 0; iter < 3; iter++) {
+        for (let i = 0; i < balls.length; i++) {
+          const a = balls[i];
+          for (let j = i + 1; j < balls.length; j++) {
+            const b = balls[j];
+            let dx = b.x - a.x;
+            let dy = b.y - a.y;
+            let dist = Math.hypot(dx, dy);
+            const minD = a.r + b.r;
+            if (dist < minD) {
+              if (dist < 1e-5) { dx = 0.001; dy = 0; dist = 0.001; }
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const overlap = minD - dist;
+              const ma = a.r * a.r;
+              const mb = b.r * b.r;
+              const total = ma + mb;
+              a.x -= nx * overlap * (mb / total);
+              a.y -= ny * overlap * (mb / total);
+              b.x += nx * overlap * (ma / total);
+              b.y += ny * overlap * (ma / total);
+
+              if (iter === 0) {
+                const rvx = b.vx - a.vx;
+                const rvy = b.vy - a.vy;
+                const vn = rvx * nx + rvy * ny;
+                if (vn < 0) {
+                  const imp = -(1 + 0.18) * vn / (1 / ma + 1 / mb);
+                  a.vx -= (imp / ma) * nx;
+                  a.vy -= (imp / ma) * ny;
+                  b.vx += (imp / mb) * nx;
+                  b.vy += (imp / mb) * ny;
+                  const tx = -ny, ty = nx;
+                  const vt = rvx * tx + rvy * ty;
+                  const f = -vt * 0.08 / (1 / ma + 1 / mb);
+                  a.vx -= (f / ma) * tx;
+                  a.vy -= (f / ma) * ty;
+                  b.vx += (f / mb) * tx;
+                  b.vy += (f / mb) * ty;
+                }
+              }
+            }
+          }
+        }
+
+        for (const b of balls) {
+          if (b.x < b.r) { b.x = b.r; if (b.vx < 0) b.vx *= -0.25; }
+          else if (b.x > 1 - b.r) { b.x = 1 - b.r; if (b.vx > 0) b.vx *= -0.25; }
+          if (b.y > BIN_H - b.r) {
+            b.y = BIN_H - b.r;
+            if (b.vy > 0) b.vy *= -0.2;
+            b.vx *= 0.92;
+          }
+        }
+      }
+
+      for (const b of balls) {
+        b.vx *= 0.996;
+        b.vy *= 0.996;
+      }
+    }
+
+    const overflow = balls.some((b) => b.age >= 0.45 && (b.y - b.r) < 0);
+    if (overflow) {
+      overTime += dt;
+      if (overTime >= OVER_LIMIT) endGame(false);
+    } else {
+      overTime = 0;
+    }
+  }
+
+  function drawBall(x, y, rPx, level, alpha) {
+    const s = STAGES[level];
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.arc(x, y, rPx, 0, Math.PI * 2);
+    ctx.fillStyle = s.fill;
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, rPx * 0.065);
+    ctx.strokeStyle = s.stroke;
+    ctx.stroke();
+
+    const lines = s.lines;
+    let fontSize = Math.max(16, Math.round(rPx * (lines.length > 1 ? 0.41 : 0.46)));
+    ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+    let maxW = 0;
+    for (const line of lines) maxW = Math.max(maxW, ctx.measureText(line).width);
+    const maxAllowed = rPx * (lines.length > 1 ? 1.56 : 1.66);
+    if (maxW > maxAllowed) {
+      fontSize = Math.max(10, Math.floor(fontSize * (maxAllowed / maxW)));
+      ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+    }
+
+    ctx.fillStyle = '#102538';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lh = fontSize * 1.15;
+    const startY = y - ((lines.length - 1) * lh) * 0.5;
+    lines.forEach((line, idx) => ctx.fillText(line, x, startY + idx * lh));
+    ctx.restore();
+  }
+
+  function draw() {
+    const cw = binW + PAD_X * 2;
+    const ch = binTop + binPxH + 10;
+    ctx.clearRect(0, 0, cw, ch);
+
+    // 통 배경
+    const rad = 14;
+    ctx.beginPath();
+    ctx.moveTo(PAD_X, binTop);
+    ctx.lineTo(PAD_X, binTop + binPxH - rad);
+    ctx.quadraticCurveTo(PAD_X, binTop + binPxH, PAD_X + rad, binTop + binPxH);
+    ctx.lineTo(PAD_X + binW - rad, binTop + binPxH);
+    ctx.quadraticCurveTo(PAD_X + binW, binTop + binPxH, PAD_X + binW, binTop + binPxH - rad);
+    ctx.lineTo(PAD_X + binW, binTop);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+
+    // 다음 공 안내선
+    if (!ended && cooldown <= 0) {
+      const gx = PAD_X + clampAim(aimX, nextLevel) * binW;
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#b4cde2';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gx, binTop);
+      ctx.lineTo(gx, binTop + binPxH);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 위 선(넘침 기준선)
+    ctx.save();
+    ctx.setLineDash([7, 5]);
+    ctx.lineWidth = overTime > 0 ? 3 : 2;
+    ctx.strokeStyle = overTime > 0 ? '#e11d48' : '#b6cde0';
+    ctx.beginPath();
+    ctx.moveTo(PAD_X + 2, binTop);
+    ctx.lineTo(PAD_X + binW - 2, binTop);
+    ctx.stroke();
+    ctx.restore();
+
+    if (overTime > 0) {
+      const ratio = Math.min(1, overTime / OVER_LIMIT);
+      ctx.fillStyle = 'rgba(225, 29, 72, 0.22)';
+      ctx.fillRect(PAD_X + 2, binTop - 4, (binW - 4) * ratio, 4);
+    }
+
+    // 통 안의 공
+    for (const b of balls) {
+      drawBall(PAD_X + b.x * binW, binTop + b.y * binW, b.r * binW, b.level, 1);
+    }
+
+    // 통 테두리(U자)
+    ctx.beginPath();
+    ctx.moveTo(PAD_X, binTop);
+    ctx.lineTo(PAD_X, binTop + binPxH - rad);
+    ctx.quadraticCurveTo(PAD_X, binTop + binPxH, PAD_X + rad, binTop + binPxH);
+    ctx.lineTo(PAD_X + binW - rad, binTop + binPxH);
+    ctx.quadraticCurveTo(PAD_X + binW, binTop + binPxH, PAD_X + binW, binTop + binPxH - rad);
+    ctx.lineTo(PAD_X + binW, binTop);
+    ctx.strokeStyle = '#7ea3c4';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 통 위 다음 공
+    if (!ended) {
+      const nr = STAGES[nextLevel].r;
+      const px = PAD_X + clampAim(aimX, nextLevel) * binW;
+      const py = binTop - (nr + 0.03) * binW;
+      drawBall(px, py, nr * binW, nextLevel, cooldown > 0 ? 0.35 : 1);
+    }
+  }
+
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min((ts - lastTs) / 1000, 0.033);
+    lastTs = ts;
+    stepPhysics(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resize).observe(stageEl);
+  }
+  window.addEventListener('resize', resize);
+
+  resetGame();
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
