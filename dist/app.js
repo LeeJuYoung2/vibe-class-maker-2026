@@ -488,6 +488,7 @@ ${window.ANSWER_FORMAT_APP}`;
       <div class="prompt-tools"><button class="btn-text" type="button" id="reset-prompt">${icon('rotate')}원래 글로</button><span id="prompt-count"></span></div>
       <button class="btn btn-primary btn-lg btn-block" type="button" id="copy-prompt">${icon('copy')}프롬프트 복사</button>
       <a class="btn btn-outline btn-block" href="${GEMINI}" target="_blank" rel="noopener noreferrer">Gemini 열기${icon('external')}</a>
+      <button class="btn btn-outline btn-block" type="button" id="go-paste">답 붙여 넣으러 가기${icon('chevronDown')}</button>
       <ol class="howto">
         <li>프롬프트를 복사해요.</li>
         <li>Gemini 입력창에 붙여 넣고 보내요. 로그인하지 않아도 돼요.</li>
@@ -497,7 +498,11 @@ ${window.ANSWER_FORMAT_APP}`;
     </aside>
   </div>
   <section class="paste" aria-labelledby="paste-title">
-    <h2 id="paste-title">Gemini 답을 붙여 넣어 바로 보기</h2>
+    <h2 id="paste-title" tabindex="-1">Gemini 답을 붙여 넣어 바로 보기</h2>
+    <div class="takeaway">
+      <h3>가져가기</h3>
+      <p>「내 앱 내려받기」로 받은 HTML 파일을 AirDrop 또는 메일로 내 휴대폰이나 컴퓨터에 보내 두세요. 파일을 두 번 누르면 브라우저에서 바로 열려요.</p>
+    </div>
     <p class="hint">답 전체를 붙여 넣어도 코드만 골라 실행해요. 붙여 넣은 글은 이 컴퓨터 밖으로 보내지 않아요.</p>
     <div class="paste-grid">
       <div class="paste-input">
@@ -521,10 +526,6 @@ ${window.ANSWER_FORMAT_APP}`;
         <label for="revise">바꾸고 싶은 점(안 써도 돼요)</label>
         <div class="revise-row"><input id="revise" autocomplete="off" placeholder="예: 글자를 더 크게 해 주세요"><button class="btn btn-outline" type="button" id="copy-revision">${icon('copy')}고치기 프롬프트 복사</button></div>
         <p class="hint">복사해서 같은 Gemini 대화에 이어 보내고, 새 답을 위 칸에 다시 붙여 넣어요.</p>
-      </div>
-      <div class="takeaway">
-        <h3>가져가기</h3>
-        <p>「내 앱 내려받기」로 받은 HTML 파일을 AirDrop 또는 메일로 내 휴대폰이나 컴퓨터에 보내 두세요. 파일을 두 번 누르면 브라우저에서 바로 열려요.</p>
       </div>
     </div>
   </section>
@@ -603,6 +604,11 @@ ${window.ANSWER_FORMAT_APP}`;
     box.addEventListener('input', () => { S.edits[key] = box.value; count(); });
     $('#reset-prompt').addEventListener('click', () => { delete S.edits[key]; box.value = basePrompt(r); count(); toast('원래 글로 되돌렸어요.'); });
     $('#copy-prompt').addEventListener('click', () => copyText(box.value, '복사했어요. Gemini 입력창에 붙여 넣으세요.', box));
+    $('#go-paste').addEventListener('click', () => {
+      const title = $('#paste-title');
+      title.scrollIntoView({behavior: reduced.matches ? 'auto' : 'smooth', block:'start'});
+      title.focus({preventScroll:true});
+    });
     if (r.kind === 'game') {
       const input = $('#stages');
       input.addEventListener('input', () => {
