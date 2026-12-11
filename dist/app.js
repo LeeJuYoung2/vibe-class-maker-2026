@@ -15,7 +15,8 @@
   const prompt = $('prompt-text');
   let baselinePrompt='';
   let toastTimer;
-  const STEP_LABELS = ['시작','교과 선택','대표 단원','성취기준·아이디어','제작 프롬프트','결과물 저장'];
+  const DEFAULT_SETTINGS = Object.freeze({minutes:'30',level:'기본',mode:'개별'});
+  const STEP_LABELS = ['시작','교과 선택','대표 단원','성취기준·아이디어','제작 프롬프트','AI 체험'];
   const IDEA_GUIDE = {
     '조작·탐구': {
       summary:'조건을 바꾸고 화면의 변화를 관찰하는 조작·탐구형 앱입니다.',
@@ -39,9 +40,23 @@
     }
   };
   function studentMode() { return state.subject===STUDENT_SUBJECT; }
-  function promptDirty() { return state.step===4 && prompt.value!==baselinePrompt; }
-  function confirmDiscard() { return !promptDirty() || window.confirm('수정 중인 문구는 전부 삭제됩니다. 뒤로 가시겠습니까?'); }
+  function promptDirty() { return prompt.value!==baselinePrompt; }
+  function confirmDiscard() {
+    if(!promptDirty())return Promise.resolve(true);
+    const dialog=$('discard-dialog');
+    if(dialog.open)return Promise.resolve(false);
+    return new Promise(resolve=>{
+      const listeners=new AbortController();
+      const finish=allow=>{listeners.abort();dialog.close();resolve(allow);};
+      $('discard-stay').addEventListener('click',()=>finish(false),{signal:listeners.signal});
+      $('discard-leave').addEventListener('click',()=>finish(true),{signal:listeners.signal});
+      dialog.addEventListener('cancel',event=>{event.preventDefault();finish(false);},{signal:listeners.signal});
+      dialog.showModal();
+      $('discard-stay').focus();
+    });
+  }
   let approvedHistoryBack=false;
+  let restoringHistory=false;
 
   function route() {
     return `#/step-${state.step}/${encodeURIComponent(state.subject)}/${state.grade}/${state.idea}`;
@@ -56,13 +71,16 @@
     if(subject===STUDENT_SUBJECT ? grade!==1 : !DATA.some(x=>x.subject===subject&&x.grade===grade)) return false;
     const changed=state.subject!==subject||state.grade!==grade||state.idea!==idea;
     Object.assign(state,{step:Number(match[1]),subject,grade,idea});
+    if(state.step===5&&!currentShowcase()){
+      state.step=4;
+      history.replaceState(history.state,'',route());
+    }
     return changed;
   }
   function renderStage(focus=false) {
     const hasShowcase=Boolean(currentShowcase());
     $('demo-stage').hidden=!hasShowcase;
-    $('finish-stage').hidden=hasShowcase;
-    document.querySelector('.stage-panel[data-stage="5"] .source-section').hidden=studentMode();
+    document.querySelector('.stage-panel[data-stage="4"] .source-section').hidden=studentMode();
     document.documentElement.classList.toggle('intro-active',state.step===0);
     document.body.classList.toggle('intro-active',state.step===0);
     document.querySelectorAll('.stage-panel').forEach(panel=>{
@@ -72,25 +90,28 @@
     });
     const progress=$('stage-progress');
     progress.replaceChildren();
-    STEP_LABELS.forEach((original,index)=>{
+    progress.dataset.steps=hasShowcase?'6':'5';
+    STEP_LABELS.slice(0,hasShowcase?6:5).forEach((original,index)=>{
       const label=studentMode()&&index===2?'프로젝트 주제':studentMode()&&index===3?'앱 아이디어':original;
-      const item=el('span','progress-item'+(index===state.step?' current':index<state.step?' complete':''));
+      const jumpable=(index===1||index===2)&&index<state.step;
+      const item=el(jumpable?'button':'span','progress-item'+(index===state.step?' current':index<state.step?' complete':'')+(jumpable?' jumpable':''));
       item.dataset.step=index+1;
-      item.textContent=`${index+1}. ${index===5&&hasShowcase?'AI 체험':label}`;
+      item.textContent=`${index+1}. ${label}`;
       if(index===state.step)item.setAttribute('aria-current','step');
+      if(jumpable){item.type='button';item.dataset.shortLabel=label;item.setAttribute('aria-label',`${label} 단계로 이동`);item.addEventListener('click',()=>navigate(index));}
       progress.append(item);
     });
     $('go-back').disabled=state.step===0;
     $('go-home').disabled=state.step===0;
     if(focus){
       window.scrollTo({top:0,behavior:'instant'});
-      const heading=state.step===5?(hasShowcase?$('stage-five-demo-title'):$('stage-five-finish-title')):document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`);
+      const heading=state.step===5?$('stage-five-demo-title'):document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`);
       heading?.focus({preventScroll:true});
     }
   }
-  function navigate(step,resetPrompt=false) {
-    if(step<state.step && !confirmDiscard())return false;
-    const discard=step<state.step && promptDirty();
+  async function navigate(step,resetPrompt=false) {
+    const discard=step<4&&state.step>=4&&promptDirty();
+    if(discard&&!(await confirmDiscard()))return false;
     state.step=step;
     history.pushState({vibeRoute:true,hasPreviousApp:history.state?.vibeRoute===true},'',route());
     renderAll(resetPrompt||discard);
@@ -104,7 +125,7 @@
   function currentUnit() { return studentMode()?STUDENT_PROJECT:DATA.find(x => x.subject === state.subject && x.grade === state.grade); }
   function currentIdea() { return currentUnit().ideas[state.idea]; }
   function currentShowcase() { return SHOWCASES.find(x=>x.subject===state.subject&&x.grade===state.grade&&x.idea===state.idea); }
-  function settings() { return {minutes:$('lesson-minutes').value, level:$('student-level').value, mode:$('class-mode').value}; }
+  function settings() { return DEFAULT_SETTINGS; }
   function makePrompt(unit=currentUnit(), idea=currentIdea()) {
     const s = settings();
     const showcase=currentShowcase();
@@ -215,11 +236,9 @@
     $('demo-app').setAttribute('aria-label',`${idea.title} 수업 앱 예시`);
     document.querySelector('.prompt-body').classList.toggle('showcase-selected',hasShowcase);
     $('copy-prompt').textContent='프롬프트 복사';
-    $('go-share').textContent=hasShowcase?'사전 제작 앱 체험하기':'결과물 저장 안내';
-    $('go-share').className=hasShowcase?'primary-button':'outline-button';
+    $('go-share').hidden=!hasShowcase;
     $('gemini-link').textContent='Gemini Canvas에서 직접 만들기 ↗';
     if(hasShowcase)$('copy-prompt').after($('go-share'));
-    else document.querySelector('.options').after($('go-share'));
     updateLength();
   }
   function renderAll(resetPrompt=true){renderSubjects();renderGrades();renderIdeas();if(resetPrompt){renderPrompt();resetDemo();}}
@@ -246,7 +265,6 @@
   $('copy-prompt').addEventListener('click',()=>copyText(prompt.value,'제작 프롬프트를 복사했어요'));
   $('reset-prompt').addEventListener('click',()=>{renderPrompt();toast('기본 문구로 되돌렸어요');});
   $('copy-revision').addEventListener('click',()=>copyText(makeRevision(),'수정 프롬프트를 복사했어요'));
-  ['lesson-minutes','student-level','class-mode'].forEach(id=>{const field=$(id);let previous=field.value;field.addEventListener('change',()=>{if(promptDirty()&&!window.confirm('수업 설정을 바꾸면 수정 중인 문구가 초기화됩니다. 계속하시겠습니까?')){field.value=previous;return;}previous=field.value;renderPrompt();toast('수업 설정을 반영했어요');});});
   $('demo-prompt').addEventListener('input',()=>{$('show-example').disabled=!$('demo-prompt').value.trim();});
   $('use-selected-prompt').addEventListener('click',()=>{$('demo-prompt').value=prompt.value;$('show-example').disabled=false;$('demo-prompt').focus();});
   $('show-example').addEventListener('click',()=>{
@@ -269,22 +287,28 @@
     $('demo-result').scrollIntoView({behavior:'smooth',block:'nearest'});
     $('demo-app').focus({preventScroll:true});
   });
-  $('go-share').addEventListener('click',()=>{if(currentShowcase())resetDemo();navigate(5);});
+  $('go-share').addEventListener('click',()=>{resetDemo();navigate(5);});
   $('brand-home').addEventListener('click',()=>navigate(0));
   $('go-home').addEventListener('click',()=>navigate(0));
-  $('go-back').addEventListener('click',()=>{
+  $('go-back').addEventListener('click',async()=>{
     if(state.step===0)return;
-    if(history.state?.hasPreviousApp){if(!confirmDiscard())return;approvedHistoryBack=true;history.back();}
+    if(history.state?.hasPreviousApp){if(state.step===4&&!(await confirmDiscard()))return;approvedHistoryBack=true;history.back();}
     else navigate(state.step-1);
   });
   $('choose-subject').addEventListener('click',()=>navigate(1));
   $('student-project-select').addEventListener('click',()=>{state.subject=STUDENT_SUBJECT;state.grade=1;state.idea=0;keepChoiceOnCurrentPage();navigate(2,true);});
   $('choose-student-idea').addEventListener('click',()=>navigate(3,true));
-  document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();(state.step===5?(currentShowcase()?$('stage-five-demo-title'):$('stage-five-finish-title')):document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`))?.focus();});
-  window.addEventListener('popstate',()=>{
+  document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();(state.step===5?$('stage-five-demo-title'):document.querySelector(`.stage-panel[data-stage="${state.step}"] h1`))?.focus();});
+  window.addEventListener('popstate',async()=>{
+    if(restoringHistory){restoringHistory=false;return;}
     const target=Number(location.hash.match(/^#\/step-([0-5])/ )?.[1]);
-    const leavingDirty=state.step===4&&target<4&&promptDirty();
-    if(leavingDirty&&!approvedHistoryBack&&!confirmDiscard()){history.forward();return;}
+    const leavingDirty=state.step>=4&&target<4&&promptDirty();
+    if(leavingDirty&&!approvedHistoryBack){
+      restoringHistory=true;
+      history.forward();
+      if(await confirmDiscard()){approvedHistoryBack=true;history.back();}
+      return;
+    }
     approvedHistoryBack=false;
     const changed=readRoute();renderAll(changed||leavingDirty);renderStage(true);
   });
