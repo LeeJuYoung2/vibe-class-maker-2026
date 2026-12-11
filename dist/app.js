@@ -243,7 +243,7 @@ ${window.ANSWER_FORMAT_APP}`;
       <h2 id="steps10-title">10분 순서</h2>
       <ol>
         ${[['예시 보기',1],['교과 고르기',1],['프롬프트 복사',1],['Gemini에서 만들기',3],['한 번 고치기',3],['가져가기',1]].map(([t, m], i) =>
-          `<li${i === 0 ? ' class="now"' : ''}><span class="n">${i + 1}</span><span class="t">${t}</span>${i === 0 ? '<span class="tag tag-lime">지금</span>' : ''}<span class="m">${m}분</span></li>`).join('')}
+          `<li${i === 0 ? ' class="now" aria-current="step"' : ''}><span class="n">${i + 1}</span><span class="t">${t}</span><span class="m">${m}분${i === 0 ? '<b> · 지금</b>' : ''}</span></li>`).join('')}
       </ol>
   </section>
   <section class="workspace" aria-labelledby="ws-title">
@@ -257,7 +257,10 @@ ${window.ANSWER_FORMAT_APP}`;
         ${subjects.map((s) => `<button class="chip" type="button" data-home-subject="${esc(s)}" aria-pressed="${s === subject}">${esc(s === STUDENT ? '학생 프로젝트' : s)}</button>`).join('')}
       </div>
       <div class="ws-preview">
-        ${preview.img}
+        <div class="ws-media">
+          ${preview.img}
+          <p class="fine">미리 만들어 둔 ${kind === 'app' ? '앱' : '게임'}을 열어요. AI에 연결되지 않아요.</p>
+        </div>
         <div class="ws-side">
           ${preview.cap}
           <div class="bubble" data-bubble>
@@ -267,7 +270,6 @@ ${window.ANSWER_FORMAT_APP}`;
           <a class="btn btn-primary btn-lg btn-block" href="#/example/${kind}/${enc(subject)}" data-run>${icon('play')}이 프롬프트로 만들기</a>
         </div>
       </div>
-      <p class="fine">미리 만들어 둔 ${kind === 'app' ? '앱' : '게임'}을 열어요. AI에 연결되지 않아요.</p>
     </div>
   </section>
 </section>`;
@@ -282,12 +284,12 @@ ${window.ANSWER_FORMAT_APP}`;
           const unit = unitOf(s, sc.grade);
           const idea = unit.ideas[sc.idea];
           return `<li><a class="ex-card" href="#/example/app/${enc(s)}">
-            <img src="${imgOf(s)}" alt="" width="1200" height="800" loading="lazy">
-            <span class="ex-card-text"><strong>${esc(idea.title)}</strong><span class="ex-card-sub">${esc(s === STUDENT ? '학생 프로젝트' : `${s} · ${unit.unit}`)}</span></span></a></li>`;
+            <span class="ex-media"><span class="subj">${esc(s)}</span><img src="${imgOf(s)}" alt="" width="1200" height="800" loading="lazy"></span>
+            <span class="ex-card-text"><strong>${esc(idea.title)}</strong><span class="ex-card-sub">${esc(s === STUDENT ? unit.unit : `${unit.grade}학년 · ${unit.unit}`)}</span></span></a></li>`;
         }).join('')
       : GAMES.map((g) => `<li><a class="ex-card" href="#/example/game/${enc(g.subject)}">
-            <img src="img/games/${g.id}.webp" alt="" width="1200" height="800" loading="lazy">
-            <span class="ex-card-text"><strong>${esc(g.title)}</strong><span class="ex-card-sub">${esc(g.subject)} · ${g.stages.length}단계</span></span></a></li>`).join('');
+            <span class="ex-media"><span class="subj">${esc(g.subject)}</span><img src="img/games/${g.id}.webp" alt="" width="1200" height="800" loading="lazy"></span>
+            <span class="ex-card-text"><strong>${esc(g.title)}</strong><span class="ex-card-sub">${g.stages.length}단계 합치기</span></span></a></li>`).join('');
     return `
 <section class="page">
   <header class="page-head">
