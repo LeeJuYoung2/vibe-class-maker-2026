@@ -257,7 +257,7 @@ ${window.ANSWER_FORMAT_APP}`;
         alt: `${g.subject} 합치기 게임 그림`,
         prompt: window.buildGamePrompt(g, gameStages(subject)),
         stages: g.stages,
-        makeHref: `#/make/game/${enc(subject)}`
+        makeHref: '#/make/game'
       };
     }
     const sc = showcaseOf(subject);
