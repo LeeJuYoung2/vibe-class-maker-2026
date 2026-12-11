@@ -268,11 +268,32 @@
   };
   const byKey = Object.fromEntries(specs.map(spec=>[`${spec.subject}|${spec.grade}`,spec]));
   window.UNIT_PROMPT_SPECS = byKey;
+  const activityFrames = [
+    ({spec})=>`[탐구 화면] 실제로 바꿀 수 있는 조건을 1~2개만 골라 조절 장치로 놓습니다. 바꾸기 전 예상값이나 방향을 먼저 남기고, 조절 전·후를 같은 척도에서 겹쳐 보여 주세요. 결과가 왜 달라졌는지 장면의 단서를 가리키게 합니다. 핵심 질문: ${spec.question}`,
+    ({spec})=>`[분류·비교 작업대] ${spec.actions[1]} 분류 기준과 사례를 함께 보여 주고, 각 카드에는 학생이 근거를 적을 칸을 둡니다. 두 사례의 공통점과 차이를 나란히 확인하게 하고, 경계 사례는 복수 해석과 교사 토의 질문을 허용합니다. 단원 전체의 탐구 질문을 정답 판정 문항으로 재사용하지 마세요.`,
+    ({spec})=>`[상황 선택 시뮬레이션] ${spec.actions[2]} 처음 화면에는 목표와 제약을 분명히 제시합니다. 학생이 선택하기 전 예상 결과를 적고, 선택 뒤에는 결과·이유·남은 문제를 분리해 보여 주세요. 다른 선택으로 돌아가 두 경로를 비교하게 합니다.`,
+    ({spec})=>`[학생 제작 도구] ${spec.actions[3]} 빈 양식, 교사가 바꿀 수 있는 가상 예시 하나, 편집 중인 결과의 미리보기를 제공합니다. 학생이 요소를 추가·삭제·수정하고 첫 버전과 고친 버전을 비교하게 합니다. 실제 사실이나 자료가 필요한 칸은 교사 입력용으로 비워 두세요.`,
+    ({spec})=>`[근거 기반 성찰 노트] ${spec.actions[4]} 먼저 학생의 첫 판단을 저장하고, 비교할 자료를 확인한 뒤 무엇을 왜 고쳤는지 쓰게 합니다. 처음 생각·새 근거·수정한 생각을 나란히 보여 주세요. 의견이나 해석은 자동으로 점수화하지 않습니다.`
+  ];
+  window.getIdeaPromptDetail = (unit,index) => {
+    const spec=byKey[`${unit.subject}|${unit.grade}`];
+    return spec?.actions[index] || '';
+  };
   window.buildUnitPrompt = (unit,idea,index,settings) => {
     const spec=byKey[`${unit.subject}|${unit.grade}`];
     if(!spec||spec.unit!==unit.unit||!spec.actions[index])throw new Error(`단원별 프롬프트 누락: ${unit.subject} ${unit.grade}학년 ${unit.unit} ${index}`);
     const rule=visualByKind[idea.kind];
     if(!rule)throw new Error(`활동 유형 누락: ${idea.kind}`);
-    return `당신은 중학교 ${unit.subject} 수업에서 학생이 직접 탐구하도록 돕는 웹앱 제작 파트너입니다. 아래 내용을 반영한 실제 작동하는 작은 한국어 앱을 만들어 주세요.\n\n[수업 맥락]\n- 교과·추천 학년: ${unit.subject} · 중학교 ${unit.grade}학년 (학교 편성에 맞게 조정)\n- 대표 단원: ${unit.unit}\n- 2022 개정 교육과정 관련 성취기준: ${unit.standard.code} ${unit.standard.text}\n- 이번 활동의 학습 내용: ${unit.focus}\n- 활동 시간: ${settings.minutes}분 / 학생 수준: ${settings.level} / 활동 방식: ${settings.mode}\n\n[학생에게 보여 줄 장면과 자료]\n- 장면: ${spec.scene}\n- 예시 자료: ${spec.material}\n- 핵심 질문: ${spec.question}\n\n[만들 앱: ${idea.title}]\n- 목표: ${idea.mission}.\n- 핵심 상호작용: ${spec.actions[index]}\n- 화면 구성: ${rule}\n- 학생이 단순히 정답을 누르고 끝내지 않도록 먼저 예상하거나 근거를 남기고, 결과를 확인한 뒤 한 번 더 바꾸어 보게 합니다.\n\n[내용 정확성과 교사 수정]\n- ${spec.check}\n- 장면·예시 문장·값·선택지는 교사가 쉽게 고칠 수 있는 데이터로 분리합니다. 확인되지 않은 사실·인용·이미지·음원을 만들어 넣지 않습니다.\n\n[완성 기준]\n1. 학생이 처음 화면만 보고 시작할 수 있게 짧은 사용 안내와 예시 한 개를 보여 주세요.\n2. 선택·조절·입력에 따라 결과가 실제로 달라지고, 결과 옆에 이유 또는 확인할 근거가 나타나야 합니다.\n3. 다시 시도하거나 수정 전후를 비교할 수 있어야 합니다. 자동 채점이 적절하지 않은 의견·해석은 점수화하지 마세요.\n4. 스마트폰·PC에서 읽고 누르기 쉽게 만들고 키보드 조작, 충분한 대비, 의미가 보이는 버튼 이름을 지원해 주세요.\n5. 로그인·외부 API·유료 서비스·개인정보 수집 없이 실행되게 하고, 가능하면 HTML 한 파일에 CSS와 JavaScript를 포함해 주세요.\n6. 미리보기에서 주요 버튼과 입력, 결과 변화, 다시 시도를 직접 확인하고 오류를 고쳐 주세요.\n\n완성된 앱을 먼저 보여 주고, 교사가 바꿀 예시 데이터 위치와 학생의 3분 체험 순서를 덧붙여 주세요.`;
+    const common=`교과: ${unit.subject} / 추천 학년: 중학교 ${unit.grade}학년(학교 편성에 맞게 조정) / 단원: ${unit.unit}\n관련 성취기준: ${unit.standard.code} ${unit.standard.text}\n학습 내용: ${unit.focus}\n수업 설정: ${settings.minutes}분, ${settings.level}, ${settings.mode}\n앱 이름: ${idea.title}\n수업 목표: ${idea.mission}.\n아이디어별 핵심 동작: ${spec.actions[index]}\n장면: ${spec.scene}\n자료: ${spec.material}`;
+    const guard=`내용 확인: ${spec.check}\n교사가 장면·문장·수치·선택지를 데이터에서 수정할 수 있게 해 주세요. 검증되지 않은 사실·인용·이미지·음원을 채워 넣지 마세요. 로그인·외부 API·유료 서비스·개인정보 수집 없이 동작하는 한국어 HTML 한 파일을 우선합니다. 모바일과 키보드 조작을 지원하고, 주요 입력·버튼·결과·다시 시도를 미리보기에서 직접 검증해 오류를 고쳐 주세요.`;
+    const frame=activityFrames[index]({spec});
+    const formats=[
+      `탐구 기구를 만들어 주세요.\n\n실험 안내\n${common}\n\n${frame}\n화면 표현: ${rule}\n\n확인할 동작\n1) 조건을 바꾸기 전 학생 예상이 남습니다.\n2) 조절하면 표시와 설명이 즉시 바뀝니다.\n3) 예상과 결과, 조절 전과 후를 비교할 수 있습니다.\n\n${guard}\n\n작동하는 앱을 먼저 보여 주고 3분 탐구 순서를 알려 주세요.`,
+      `학생이 카드의 근거를 옮겨 보며 분류하고 비교할 수 있는 작업대를 만들어 주세요.\n\n자료 카드\n${common}\n\n작업 규칙\n${frame}\n화면 표현: ${rule}\n\n완료 모습: 카드별 학생 선택, 판단 근거, 비교 기준이 함께 남고 다른 기준으로 다시 정리할 수 있어야 합니다.\n\n${guard}\n\n앱과 교사용 카드 수정 위치를 보여 주세요.`,
+      `아래 수업 장면을 짧은 선택형 시뮬레이션으로 구현해 주세요.\n\n상황 설정\n${common}\n\n선택의 갈림길\n${frame}\n화면 표현: ${rule}\n\n검수 시 두 선택 경로의 결과가 실제로 달라지는지 확인하고, 하나의 정답만 강요하지 마세요.\n\n${guard}\n\n학생이 3분간 두 경로를 비교하는 방법을 덧붙여 주세요.`,
+      `학생용 제작 도구의 작동하는 첫 버전을 만들어 주세요.\n\n제작 의뢰서\n${common}\n\n편집 기능\n${frame}\n화면 표현: ${rule}\n\n완료 조건: 입력을 바꾸면 미리보기가 즉시 갱신되고, 첫 결과와 수정한 결과를 비교할 수 있어야 합니다. 저장이나 공유는 필수가 아닙니다.\n\n${guard}\n\n앱을 먼저 보여 주고 교사가 고칠 예시 데이터 위치를 표시해 주세요.`,
+      `학생의 첫 생각과 수정 근거가 보이는 성찰 기록장을 만들어 주세요.\n\n성찰 대상\n${common}\n\n기록 순서\n${frame}\n화면 표현: ${rule}\n\n교사 확인 화면에는 학생의 첫 생각과 바꾼 생각, 새로 확인한 근거를 한눈에 보여 주세요. 자동 채점은 하지 마세요.\n\n${guard}\n\n작동 화면과 3분 사용 순서를 제시해 주세요.`
+    ];
+    return formats[index];
   };
 })();
