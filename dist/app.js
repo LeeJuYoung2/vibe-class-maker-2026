@@ -98,13 +98,6 @@
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const enc = encodeURIComponent;
-  /* 받침이 없거나 ㄹ 받침이면 「로」, 아니면 「으로」 */
-  function ro(word) {
-    const ch = word.charCodeAt(word.length - 1);
-    if (ch < 0xAC00 || ch > 0xD7A3) return `${word}로`;
-    const jong = (ch - 0xAC00) % 28;
-    return `${word}${jong === 0 || jong === 8 ? '로' : '으로'}`;
-  }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const view = $('#view');
 
@@ -149,7 +142,7 @@ ${window.ANSWER_FORMAT_APP}`;
   }
 
   /* ---------- 상태 ---------- */
-  const fresh = () => ({homeKind:'app', homeSubject:'과학', edits:{}, stages:{}, paste:{}, revise:{}, run:false});
+  const fresh = () => ({edits:{}, stages:{}, paste:{}, revise:{}});
   let S = fresh();
 
   /* ---------- 경로 ---------- */
@@ -210,68 +203,15 @@ ${window.ANSWER_FORMAT_APP}`;
 
   /* ---------- 시작 화면 ---------- */
   function viewHome() {
-    const kind = S.homeKind;
-    const subjects = kind === 'app' ? appSubjects : SUBJECTS;
-    if (!subjects.includes(S.homeSubject)) S.homeSubject = '과학';
-    const subject = S.homeSubject;
-    let preview, promptText, title;
-    if (kind === 'app') {
-      const sc = showcaseOf(subject);
-      const unit = unitOf(subject, sc.grade);
-      title = unit.ideas[sc.idea].title;
-      promptText = appPrompt(subject, sc.grade, sc.idea);
-      preview = {img:`<img class="ws-img" src="${imgOf(subject)}" alt="${esc(altOf(subject))}" width="1200" height="800">`,
-        cap:`<div class="ws-cap"><strong>${esc(title)}</strong><span>${esc(subject === STUDENT ? '학생 프로젝트: 우리 학교 접근성 개선' : `${subject} · ${unit.grade}학년 · ${unit.unit}`)}</span></div>`};
-    } else {
-      const g = gameOf(subject);
-      title = g.title;
-      promptText = window.buildGamePrompt(g, gameStages(subject));
-      preview = {img:`<img class="ws-img" src="img/games/${g.id}.webp" alt="${esc(`${g.subject} 합치기 게임 그림: 단계를 나타내는 그림 공들이 투명한 통 안에 쌓여 있어요`)}" width="1200" height="800">`,
-        cap:`<div class="ws-cap"><strong>${esc(g.title)}</strong>${chainHtml(g.stages)}</div>`};
-    }
     return `
 <section class="home">
   <div class="home-copy">
     <h1 class="display" tabindex="-1"><span class="hl">10분</span>이면,<br>내 수업 앱이 생겨요</h1>
-    <p class="lead">미리 만든 예시를 먼저 눌러 본 뒤, 내 교과 프롬프트를 Gemini에 붙여 넣어 직접 만들어 가져가세요.</p>
+    <p class="lead">수업 자료 앱이나 합치기 게임을 고르고, 예시를 체험한 뒤 내 교과에 맞는 앱을 직접 만들어 가져가세요.</p>
     <div class="home-actions">
-      <a class="btn btn-outline btn-lg" href="#/make">내 교과로 만들기${icon('arrowRight')}</a>
-      <a class="link" href="#/examples/app">예시 25개 모두 보기</a>
+      <a class="btn btn-primary btn-lg" href="#/make">내 교과로 만들기${icon('arrowRight')}</a>
     </div>
   </div>
-  <section class="steps10" aria-labelledby="steps10-title">
-      <h2 id="steps10-title">10분 순서</h2>
-      <ol>
-        ${[['예시 보기',1],['교과 고르기',1],['프롬프트 복사',1],['Gemini에서 만들기',3],['한 번 고치기',3],['가져가기',1]].map(([t, m], i) =>
-          `<li${i === 0 ? ' class="now" aria-current="step"' : ''}><span class="n">${i + 1}</span><span class="t">${t}</span><span class="m">${m}분${i === 0 ? '<b> · 지금</b>' : ''}</span></li>`).join('')}
-      </ol>
-  </section>
-  <section class="workspace" aria-labelledby="ws-title">
-    <div class="ws-bar"><span class="ws-dots" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="ws-title">미리 만든 예시</h2></div>
-    <div class="ws-body">
-      <div class="seg" role="group" aria-label="예시 갈래">
-        <button class="seg-item" type="button" data-home-kind="app" aria-pressed="${kind === 'app'}">수업 자료 앱</button>
-        <button class="seg-item" type="button" data-home-kind="game" aria-pressed="${kind === 'game'}">합치기 게임</button>
-      </div>
-      <div class="chips" role="group" aria-label="교과">
-        ${subjects.map((s) => `<button class="chip" type="button" data-home-subject="${esc(s)}" aria-pressed="${s === subject}">${esc(s === STUDENT ? '학생 프로젝트' : s)}</button>`).join('')}
-      </div>
-      <div class="ws-preview">
-        <div class="ws-media">
-          ${preview.img}
-          <p class="fine">미리 만들어 둔 ${kind === 'app' ? '앱' : '게임'}을 열어요. AI에 연결되지 않아요.</p>
-        </div>
-        <div class="ws-side">
-          ${preview.cap}
-          <div class="bubble" data-bubble>
-            <p class="bubble-text" id="home-prompt">${esc(promptText)}</p>
-            <button class="bubble-toggle" type="button" aria-expanded="false" aria-controls="home-prompt">프롬프트 펼치기${icon('chevronDown')}</button>
-          </div>
-          <a class="btn btn-primary btn-lg btn-block" href="#/example/${kind}/${enc(subject)}" data-run>${icon('play')}이 프롬프트로 만들기</a>
-        </div>
-      </div>
-    </div>
-  </section>
 </section>`;
   }
 
@@ -294,7 +234,7 @@ ${window.ANSWER_FORMAT_APP}`;
 <section class="page">
   <header class="page-head">
     <h1 tabindex="-1">미리 만든 예시</h1>
-    <p>교과를 하나 눌러 보세요. 그 예시를 만든 프롬프트와 함께 열려요.</p>
+    <p>원하는 교과를 골라 주세요. 프롬프트를 살펴본 뒤 미리 만든 ${kind === 'game' ? '게임' : '앱'}을 체험할 수 있어요.</p>
   </header>
   ${seg([
     {key:'app', label:'수업 자료 앱', href:'#/examples/app', count:appSubjects.length},
@@ -336,10 +276,9 @@ ${window.ANSWER_FORMAT_APP}`;
   }
   function viewExample(r) {
     const x = exampleInfo(r.kind, r.subject);
-    const label = r.subject === STUDENT ? '학생 프로젝트' : r.subject;
     return `
 <section class="page example" data-kind="${r.kind}">
-  <a class="back" href="#/examples/${r.kind}">${icon('arrowLeft')}예시 모음</a>
+  <a class="back" href="#/examples/${r.kind}">${icon('arrowLeft')}다른 교과 예시 보기</a>
   <div class="ex-head">
     <img class="ex-img" src="${x.img}" alt="${esc(x.alt)}" width="${x.imgW}" height="${x.imgH}">
     <div class="ex-info">
@@ -350,6 +289,8 @@ ${window.ANSWER_FORMAT_APP}`;
     </div>
   </div>
   <section class="builder" aria-label="이 프롬프트로 만들어 보기">
+    <h2 class="builder-title">이 예시를 만든 프롬프트</h2>
+    <p class="hint builder-hint">프롬프트를 펼쳐 살펴보고, 아래 버튼을 눌러 미리 만든 결과를 체험해 보세요.</p>
     <div class="bubble bubble-wide" data-bubble>
       <p class="bubble-text" id="ex-prompt">${esc(x.prompt)}</p>
       <button class="bubble-toggle" type="button" aria-expanded="false" aria-controls="ex-prompt">펼치기${icon('chevronDown')}</button>
@@ -372,9 +313,7 @@ ${window.ANSWER_FORMAT_APP}`;
     </div>
     <div class="result-app${r.kind === 'game' ? ' is-game' : ''}" id="result-app"></div>
     <div class="next">
-      <a class="btn btn-primary btn-lg" href="${x.makeHref}">${esc(ro(label))} 내 것 만들기${icon('arrowRight')}</a>
-      <a class="btn btn-outline" href="${GEMINI}" target="_blank" rel="noopener noreferrer">Gemini 열기${icon('external')}</a>
-      <a class="link" href="#/examples/${r.kind}">다른 교과 예시</a>
+      <a class="btn btn-primary btn-lg" href="${x.makeHref}">다른 주제 살펴보기${icon('arrowRight')}</a>
     </div>
   </section>
 </section>`;
@@ -451,10 +390,10 @@ ${window.ANSWER_FORMAT_APP}`;
     let body;
     if (!r.kind) {
       body = `
-  <header class="page-head"><h1 tabindex="-1">무엇을 만들까요?</h1><p>둘 다 Gemini에 붙여 넣을 제작 프롬프트를 바로 만들어 드려요.</p></header>
+  <header class="page-head"><h1 tabindex="-1">무엇을 만들까요?</h1><p>종류를 고르면 교과별로 미리 만든 예시가 나와요. 원하는 교과를 골라 체험해 보세요.</p></header>
   <div class="pick-two">
-    <a class="pick" href="#/make/app"><img src="${imgOf('과학')}" alt="" width="1200" height="800"><span class="pick-text"><strong>수업 자료 앱</strong><span>단원 성취기준에 맞춘 탐구, 비교, 선택, 제작 앱이에요. 12교과 36단원 아이디어 180개 중에서 골라요.</span></span></a>
-    <a class="pick" href="#/make/game"><img src="img/games/science.webp" alt="" width="1200" height="800"><span class="pick-text"><strong>합치기 게임</strong><span>같은 단계 공 둘이 합쳐져 다음 단계가 되는 게임이에요. 교과 개념의 순서를 놀이로 익혀요.</span></span></a>
+    <a class="pick" href="#/examples/app"><span class="pick-symbol" aria-hidden="true">${icon('eye')}</span><span class="pick-text"><strong>수업 자료 앱</strong><span>단원 성취기준에 맞춘 탐구, 비교, 선택, 제작 앱이에요. 원하는 교과의 미리 만든 예시를 골라 보세요.</span><em>13개 예시 보기 ${icon('arrowRight')}</em></span></a>
+    <a class="pick" href="#/examples/game"><span class="pick-symbol" aria-hidden="true">${icon('play')}</span><span class="pick-text"><strong>합치기 게임</strong><span>같은 단계 공 둘이 합쳐져 다음 단계가 되는 게임이에요. 원하는 교과의 미리 만든 게임을 골라 보세요.</span><em>12개 게임 보기 ${icon('arrowRight')}</em></span></a>
   </div>`;
     } else if (!r.subject) {
       const list = SUBJECTS.map((s) => `<a class="choice" href="${hrefMake({kind:r.kind, subject:s})}">${esc(s)}</a>`).join('');
@@ -626,18 +565,6 @@ ${window.ANSWER_FORMAT_APP}`;
   }
 
   /* ---------- 화면 붙이기 ---------- */
-  function bindHome() {
-    $$('[data-home-kind]').forEach((b) => b.addEventListener('click', () => {
-      S.homeKind = b.dataset.homeKind;
-      if (S.homeKind === 'game' && S.homeSubject === STUDENT) S.homeSubject = '과학';
-      swap(() => { view.innerHTML = viewHome(); bindHome(); bindBubbles(); $(`[data-home-kind="${S.homeKind}"]`)?.focus(); });
-    }));
-    $$('[data-home-subject]').forEach((b) => b.addEventListener('click', () => {
-      S.homeSubject = b.dataset.homeSubject;
-      swap(() => { view.innerHTML = viewHome(); bindHome(); bindBubbles(); $(`[data-home-subject="${CSS.escape(S.homeSubject)}"]`)?.focus(); });
-    }));
-    $('[data-run]')?.addEventListener('click', () => { S.run = true; });
-  }
   /* 펼친 칸이 화면 위나 아래로 잘리면 칸 전체가 보이게 옮긴다. 화면보다 길면 칸 위쪽에 맞춘다 */
   function revealBox(box) {
     const r = box.getBoundingClientRect();
@@ -650,10 +577,7 @@ ${window.ANSWER_FORMAT_APP}`;
   function bindBubbles() {
     $$('[data-bubble]').forEach((box) => {
       const btn = $('.bubble-toggle', box);
-      const preview = box.closest('.ws-preview');
       btn.addEventListener('click', () => {
-        // 첫 화면 PC 폭에서는 펼친 프롬프트가 예시 상자 안을 덮으므로, 상자 높이를 그대로 붙잡아 둔다
-        if (preview) preview.style.minHeight = box.classList.contains('open') ? '' : `${preview.offsetHeight}px`;
         const open = box.classList.toggle('open');
         btn.setAttribute('aria-expanded', String(open));
         btn.firstChild.textContent = open ? btn.firstChild.textContent.replace('펼치기', '접기') : btn.firstChild.textContent.replace('접기', '펼치기');
@@ -669,7 +593,6 @@ ${window.ANSWER_FORMAT_APP}`;
     bindBubbles();
     $('#run-build').addEventListener('click', () => runBuild(r));
     $('#copy-example').addEventListener('click', () => copyText($('#ex-prompt').textContent, '프롬프트를 복사했어요. Gemini에 붙여 넣어 보세요.'));
-    if (S.run) { S.run = false; setTimeout(() => runBuild(r), reduced.matches ? 0 : 280); }
   }
   function bindPrompt(r) {
     const key = promptKey(r);
@@ -814,7 +737,7 @@ ${window.ANSWER_FORMAT_APP}`;
       else if (r.name === 'make') {
         view.innerHTML = viewMake(r);
         if ((r.kind === 'game' && r.subject) || (r.kind === 'app' && r.idea != null)) bindPrompt(r);
-      } else { view.innerHTML = viewHome(); bindHome(); bindBubbles(); }
+      } else { view.innerHTML = viewHome(); }
       document.body.dataset.route = r.name;
       $('#go-home').hidden = r.name === 'home';
       $$('[data-nav]').forEach((a) => {
@@ -830,11 +753,6 @@ ${window.ANSWER_FORMAT_APP}`;
   }
   let first = true;
 
-  /* 띠 글자: 12교과를 되풀이 */
-  $$('[data-band]').forEach((track) => {
-    const one = SUBJECTS.map((s) => `<span>${s}</span>`).join('');
-    track.innerHTML = `<span class="band-run">${one}${one}</span><span class="band-run">${one}${one}</span>`;
-  });
   $$('[data-reset]').forEach((a) => a.addEventListener('click', () => { S = fresh(); timerStop(); }));
   $('.skip').addEventListener('click', (e) => { e.preventDefault(); ($('#view h1') || view).focus(); });
   paintIcons();
