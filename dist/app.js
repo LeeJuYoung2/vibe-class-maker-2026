@@ -657,7 +657,8 @@ ${window.ANSWER_FORMAT_APP}`;
         const open = box.classList.toggle('open');
         btn.setAttribute('aria-expanded', String(open));
         btn.firstChild.textContent = open ? btn.firstChild.textContent.replace('펼치기', '접기') : btn.firstChild.textContent.replace('접기', '펼치기');
-        if (open) requestAnimationFrame(() => revealBox(box));
+        // 사파리는 단추를 눌러도 포커스를 주지 않으므로 직접 옮겨 Esc가 먹게 한다
+        if (open) { btn.focus({preventScroll: true}); requestAnimationFrame(() => revealBox(box)); }
       });
       box.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && box.classList.contains('open')) { btn.click(); btn.focus(); }
