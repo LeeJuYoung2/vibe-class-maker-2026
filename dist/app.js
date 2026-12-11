@@ -226,7 +226,7 @@ ${window.ANSWER_FORMAT_APP}`;
       const g = gameOf(subject);
       title = g.title;
       promptText = window.buildGamePrompt(g, gameStages(subject));
-      preview = {img:`<img class="ws-img" src="img/games/${g.id}.webp" alt="${esc(`${g.subject} 합치기 게임 화면: 단계 이름이 적힌 공들이 통 안에 쌓여 있어요`)}" width="720" height="480">`,
+      preview = {img:`<img class="ws-img" src="img/games/${g.id}.webp" alt="${esc(`${g.subject} 합치기 게임 그림: 단계를 나타내는 그림 공들이 투명한 통 안에 쌓여 있어요`)}" width="1200" height="800">`,
         cap:`<div class="ws-cap"><strong>${esc(g.title)}</strong>${chainHtml(g.stages)}</div>`};
     }
     return `
@@ -286,7 +286,7 @@ ${window.ANSWER_FORMAT_APP}`;
             <span class="ex-card-text"><strong>${esc(idea.title)}</strong><span class="ex-card-sub">${esc(s === STUDENT ? '학생 프로젝트' : `${s} · ${unit.unit}`)}</span></span></a></li>`;
         }).join('')
       : GAMES.map((g) => `<li><a class="ex-card" href="#/example/game/${enc(g.subject)}">
-            <img src="img/games/${g.id}.webp" alt="" width="720" height="480" loading="lazy">
+            <img src="img/games/${g.id}.webp" alt="" width="1200" height="800" loading="lazy">
             <span class="ex-card-text"><strong>${esc(g.title)}</strong><span class="ex-card-sub">${esc(g.subject)} · ${g.stages.length}단계</span></span></a></li>`).join('');
     return `
 <section class="page">
@@ -311,8 +311,8 @@ ${window.ANSWER_FORMAT_APP}`;
         meta: `${g.subject} · 합치기 게임 · ${g.stages.length}단계`,
         overview: `같은 단계 공 둘이 부딪히면 다음 단계 공 하나가 돼요. ${g.stages[0]}에서 시작해 ${g.stages[g.stages.length - 1]}까지 합쳐 가며 ${g.subject} 개념의 순서를 익혀요.`,
         steps: ['통 위를 눌러 공을 떨어뜨려요.','같은 단계 공을 맞닿게 해 다음 단계로 합쳐요.',`마지막 단계 「${g.stages[g.stages.length - 1]}」를 만들면 완성이에요.`],
-        img: `img/games/${g.id}.webp`, imgW:720, imgH:480,
-        alt: `${g.subject} 합치기 게임 화면`,
+        img: `img/games/${g.id}.webp`, imgW:1200, imgH:800,
+        alt: `${g.subject} 합치기 게임 그림`,
         prompt: window.buildGamePrompt(g, gameStages(subject)),
         stages: g.stages,
         makeHref: `#/make/game/${enc(subject)}`
@@ -452,7 +452,7 @@ ${window.ANSWER_FORMAT_APP}`;
   <header class="page-head"><h1 tabindex="-1">무엇을 만들까요?</h1><p>둘 다 Gemini에 붙여 넣을 제작 프롬프트를 바로 만들어 드려요.</p></header>
   <div class="pick-two">
     <a class="pick" href="#/make/app"><img src="${imgOf('과학')}" alt="" width="1200" height="800"><span class="pick-text"><strong>수업 자료 앱</strong><span>단원 성취기준에 맞춘 탐구, 비교, 선택, 제작 앱이에요. 12교과 36단원 아이디어 180개 중에서 골라요.</span></span></a>
-    <a class="pick" href="#/make/game"><img src="img/games/science.webp" alt="" width="720" height="480"><span class="pick-text"><strong>합치기 게임</strong><span>같은 단계 공 둘이 합쳐져 다음 단계가 되는 게임이에요. 교과 개념의 순서를 놀이로 익혀요.</span></span></a>
+    <a class="pick" href="#/make/game"><img src="img/games/science.webp" alt="" width="1200" height="800"><span class="pick-text"><strong>합치기 게임</strong><span>같은 단계 공 둘이 합쳐져 다음 단계가 되는 게임이에요. 교과 개념의 순서를 놀이로 익혀요.</span></span></a>
   </div>`;
     } else if (!r.subject) {
       const list = SUBJECTS.map((s) => `<a class="choice" href="${hrefMake({kind:r.kind, subject:s})}">${esc(s)}</a>`).join('');
